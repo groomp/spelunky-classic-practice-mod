@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scrFindConnectedGamepadSlot",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scrFindConnectedGamepadSlot",
+  "parent":{
+    "name":"joystick",
+    "path":"folders/Scripts/compatibility/joystick.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
