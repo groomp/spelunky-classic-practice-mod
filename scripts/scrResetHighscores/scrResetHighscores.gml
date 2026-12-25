@@ -24,16 +24,30 @@ function scrResetHighscores() {
 
 	ini_open("spelunky.ini")
 
-	ini_write_real("highscore","value1",0)
-	ini_write_real("highscore","value2",0)
-	ini_write_real("highscore","value3",0)
-	ini_write_real("highscore","value4",0)
+	// debug: practice mod default - seed a fresh save as if every
+	// completionist unlock had already been earned, instead of vanilla's
+	// all-zeros. Each value here sits exactly at (or just past) the gold-
+	// trophy/unlock threshold oHighscores/Create_0.gml, oTitle/Create_0.gml,
+	// and oTunnelMan check:
+	//   value1 (money) >=200000  -> gold money trophy + oXSun (Sun Room)
+	//   value2 (time)  >0,<=600  -> gold time trophy + oXMoon (Moon Room)
+	//   value3 (kills) >=120     -> gold kills trophy + oXStars (Stars Room)
+	//   value4 (saves) >=8       -> gold saves trophy + oXChange (play as Damsel)
+	//   all four at once together also unlocks oXChange2 (play as Tunnel Man)
+	//   value8/value9 (tunnel1/tunnel2) ==0 -> both paid off, revealing the
+	//     2-1 (always present) + 3-1 + 4-1 shortcuts in the hub room
+	//   value10 (packed mini1/mini2/mini3) = 99/99/99 -> all three challenge
+	//     rooms (Sun/Moon/Stars) shown at max score, i.e. completed
+	ini_write_real("highscore","value1",200000)
+	ini_write_real("highscore","value2",600)
+	ini_write_real("highscore","value3",120)
+	ini_write_real("highscore","value4",8)
 	ini_write_real("highscore","value5",0)
 	ini_write_real("highscore","value6",0)
 	ini_write_real("highscore","value7",0)
-	ini_write_real("highscore","value8",global.tunnel1Max+1)
-	ini_write_real("highscore","value9",global.tunnel2Max+1)
-	ini_write_real("highscore","value10",0)
+	ini_write_real("highscore","value8",0)
+	ini_write_real("highscore","value9",0)
+	ini_write_real("highscore","value10",999999)
 
 	ini_close()
 
