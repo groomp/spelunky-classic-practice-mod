@@ -86,6 +86,18 @@ function scrClearGlobals() {
 	global.goldChance = 160;
 	global.goldEntrance = false;
 	global.cityOfGold = false;
+	// debug: this one was missing - every OTHER special-room flag
+	// (sacrificePit/snakePit/alienCraft/yetiLair/blackMarket) gets reset at
+	// the top of every scrLevelGen() call, and global.lake has its own
+	// matching reset too, but only inside oTransition/Step_0.gml's own
+	// jungle-to-jungle progression screen (right before it re-rolls whether
+	// the NEXT jungle level is a lake variant) - a restart that skips that
+	// transition entirely (scrClearGlobals() called directly, e.g. a debug
+	// warp or a death into a locked level) never touched it at all, so once
+	// a real lake level set it true it stayed stuck true forever after,
+	// building jungle-style oLush outer walls and playing "I CAN HEAR
+	// RUSHING WATER..." in completely unrelated levels (confirmed - Mines)
+	global.lake = false;
 
 	global.hasUdjatEye = false;
 	global.hasAnkh = false;

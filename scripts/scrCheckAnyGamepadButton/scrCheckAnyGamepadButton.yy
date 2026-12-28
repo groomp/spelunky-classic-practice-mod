@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scrCheckAnyGamepadButton",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scrCheckAnyGamepadButton",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

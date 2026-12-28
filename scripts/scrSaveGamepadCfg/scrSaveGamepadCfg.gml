@@ -1,0 +1,30 @@
+function scrSaveGamepadCfg() {
+	//
+	// scrSaveGamepadCfg()
+	//
+	// Write gamepad.cfg in the same format scrInit() reads back. Nothing in
+	// this project ever wrote this file before - oJoyConfig/Other_5.gml did,
+	// but oJoyConfig was unreachable the same way oKeyConfig was (see
+	// scrSaveKeysCfg()).
+	//
+
+	var file = file_text_open_write("gamepad.cfg");
+	file_text_write_string(file, string(global.joyJumpVal));
+	file_text_writeln(file);
+	file_text_write_string(file, string(global.joyAttackVal));
+	file_text_writeln(file);
+	file_text_write_string(file, string(global.joyItemVal));
+	file_text_writeln(file);
+	file_text_write_string(file, string(global.joyRunVal));
+	file_text_writeln(file);
+	file_text_write_string(file, string(global.joyBombVal));
+	file_text_writeln(file);
+	file_text_write_string(file, string(global.joyRopeVal));
+	file_text_writeln(file);
+	file_text_write_string(file, string(global.joyFlareVal));
+	file_text_writeln(file);
+	file_text_write_string(file, string(global.joyPayVal));
+	file_text_writeln(file);
+	file_text_write_string(file, string(global.joyStartVal));
+	file_text_close(file);
+}

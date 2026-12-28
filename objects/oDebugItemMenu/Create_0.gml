@@ -1,5 +1,10 @@
 // debug: top-left item-spawn dropdown menu
 
+// debug: draw on top of oScreen's black pause-overlay rectangle, not
+// whatever GameMaker's default same-depth/creation-order tie-break would
+// otherwise do - explicit instead of relying on that
+depth = -1;
+
 open = false;
 hoverIndex = -1;
 hoverRemove = -1;
@@ -105,3 +110,74 @@ global.debugSeed = 0;
 global.debugSeedLocked = false;
 seedEditing = false;
 seedEditText = "";
+
+// MOD SETTINGS - opened with F1 from the pause menu instead of a clickable
+// gear icon (see oScreen/KeyPress_112.gml). Rebuilds the fullscreen/volume/
+// key-rebind controls vanilla had (settings.cfg/keys.cfg were already read
+// by scrInit(), but nothing in this port ever wrote or exposed them - see
+// scrSaveSettingsCfg()/scrSaveKeysCfg() for why) as an in-menu panel
+// instead of the separate rKeyConfig/rJoyConfig rooms, which had no way to
+// reach them either (oKeyConfigButton/oJoyConfigButton were never placed
+// in any room).
+settingsOpen = false;
+settingsHoverRow = -1;
+settingsScrollOffset = 0;
+settingsVisibleRows = 7;
+settingsItemW = 240; // debug: centered panel is wider than the old corner box - room for two half-width KEYBOARD/GAMEPAD columns
+
+// KEYBOARD/GAMEPAD rebind lists are two collapsible buttons side by side,
+// mutually exclusive (opening one closes the other - see Step_0.gml) rather
+// than one long always-expanded flat list, so the panel doesn't tower over
+// this game's 320x240 GUI space
+keyboardOpen = false;
+gamepadOpen = false;
+settingsHoverKeyboardBtn = false;
+settingsHoverGamepadBtn = false;
+settingsHoverListRow = -1;
+
+// rebindWaitingKey is -1 (not rebinding) or an index into keyCatalog - the
+// actual key capture happens in the KeyPress_1 (Any Key) event, since Step
+// can't reliably tell which key was just pressed. rebindWaitingPad is the
+// gamepad equivalent, captured in Step via scrCheckAnyGamepadButton() since
+// there's no "any gamepad button" event. The two are mutually exclusive.
+rebindWaitingKey = -1;
+rebindWaitingPad = -1;
+
+// {label, global var name} - variable_global_get/set reads/writes this by
+// name so this doesn't need a switch/if-chain like oKeyConfig/oJoyConfig's
+// KeyPress_1/Step_0 did. FLARE is left out - flares aren't used any more
+// (see scrClearGlobals - global.flares is a dead value), so there's nothing
+// for a flare rebind to actually do.
+keyCatalog = [
+    ["UP",       "keyUpVal"],
+    ["DOWN",     "keyDownVal"],
+    ["LEFT",     "keyLeftVal"],
+    ["RIGHT",    "keyRightVal"],
+    ["JUMP",     "keyJumpVal"],
+    ["ACTION",   "keyAttackVal"],
+    ["SWITCH",   "keyItemVal"],
+    ["RUN",      "keyRunVal"],
+    ["BOMB",     "keyBombVal"],
+    ["ROPE",     "keyRopeVal"],
+    ["PURCHASE", "keyPayVal"],
+];
+
+joyCatalog = [
+    ["JUMP",     "joyJumpVal"],
+    ["ACTION",   "joyAttackVal"],
+    ["SWITCH",   "joyItemVal"],
+    ["RUN",      "joyRunVal"],
+    ["BOMB",     "joyBombVal"],
+    ["ROPE",     "joyRopeVal"],
+    ["PURCHASE", "joyPayVal"],
+];
+
+// settings row layout - just the 5 always-visible rows now; KEYBOARD/
+// GAMEPAD are their own collapsible lists (keyCatalog/joyCatalog), indexed
+// directly into their own array instead of through a shared flat offset
+settingsRowFullscreen = 0;
+settingsRowBorderless = 1;
+settingsRowScale = 2;
+settingsRowMusicVol = 3;
+settingsRowSoundVol = 4;
+settingsFixedRowCount = 5;

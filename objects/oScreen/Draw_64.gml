@@ -18,6 +18,15 @@ if (not variable_global_exists("hudFallbackLastRoom") or global.hudFallbackLastR
     hudFallbackActive = false;
 }
 
+// debug: oDebugItemMenu no longer needs force-drawing here (or anywhere) -
+// oScreen/Step_1.gml now keeps it explicitly active through the whole pause
+// cycle instead of letting instance_deactivate_all(true) deactivate it, so
+// its own natural Draw GUI event just runs every frame on its own, pause or
+// not. The force-draw that used to live here (and a second one in the
+// paused branch below) via `with (oDebugItemMenu) event_perform(8, 64)`
+// never actually worked anyway - a deactivated instance can't be reached
+// through `with` at all, confirmed against the GameMaker manual - so this
+// was silently a no-op the entire time oDebugItemMenu was still deactivated.
 if (hudFallbackActive and instance_exists(oGame))
 {
     var _gw2 = __view_get( e__VW.WView, 0 );
@@ -25,11 +34,6 @@ if (hudFallbackActive and instance_exists(oGame))
     if (display_get_gui_width() != _gw2 or display_get_gui_height() != _gh2)
     {
         display_set_gui_size(_gw2, _gh2);
-    }
-
-    with (oDebugItemMenu)
-    {
-        event_perform(8, 64);
     }
 
     scrDrawHUD();
@@ -83,26 +87,95 @@ else if (paused)
     draw_rectangle(0, 0, gw, gh, false);
     draw_set_alpha(1);
 
-    draw_set_halign(fa_center);
-    draw_set_valign(fa_top);
-    draw_set_font(global.myFont);
-    draw_set_color(c_white);
-    draw_text(gw/2, gh/2 - 40, "PAUSED");
-
-    draw_set_font(global.myFontSmall);
-    if (isLevel())
+    // debug: settings replaces the normal pause info/controls text entirely
+    // while open (requested - previously it overlaid a small corner box on
+    // top of the full PAUSED/LEVEL/MONEY/TIME text, which read as cluttered).
+    // oDebugItemMenu's own Draw GUI draws its own centered "SETTINGS (P)"
+    // panel (including its own title and "P - BACK" hint) directly over this
+    // black overlay, so there's nothing left for oScreen itself to draw here
+    // in that case.
+    if (not oDebugItemMenu.settingsOpen)
     {
-        if (global.currLevel < 1) draw_text(gw/2, gh/2 - 16, "TUTORIAL CAVE");
-        else if (isRoom("rLoadLevel")) draw_text(gw/2, gh/2 - 16, "LEVEL: " + global.customLevelName + " BY " + global.customLevelAuthor);
-        else draw_text(gw/2, gh/2 - 16, "LEVEL " + string(global.currLevel));
-        draw_text(gw/2, gh/2 - 8, "MONEY: " + string(global.money));
-        draw_text(gw/2, gh/2, "KILLS: " + string(global.kills));
+        // debug: replicate vanilla Spelunky Classic's own pause screen
+        // layout (oScreenLast/Draw_0.gml - an unused legacy object kept
+        // around from the original source, not actually called anymore,
+        // but its exact numbers are the reference for "what pause used to
+        // look like") - a left-aligned LEVEL/DEPTH/MONEY/KILLS/TIME/SAVES
+        // stat block (with a blank line between DEPTH and MONEY) above a
+        // centered PAUSED + controls line, instead of the fully-centered
+        // block this drew before. Positions are fractions of the original
+        // fixed 320x240 coordinates so this still lines up correctly at
+        // any GUI size (gw/gh aren't always 320x240 - see
+        // scrApplyScreenScale's isLevel() "expand" case).
+        var _sx = gw * (40/320);
+        var _sy = gh * (80/240);
+        var _lineH = gh * (8/240);
+
+        draw_set_halign(fa_left);
+        draw_set_valign(fa_top);
+        draw_set_font(global.myFontSmall);
+        draw_set_color(c_white);
+
+        if (isLevel())
+        {
+            if (global.currLevel < 1) draw_text(_sx, _sy, "TUTORIAL CAVE");
+            else if (isRoom("rLoadLevel")) draw_text(_sx, _sy, "LEVEL: " + global.customLevelName + " BY " + global.customLevelAuthor);
+            else draw_text(_sx, _sy, "LEVEL " + string(global.currLevel));
+            _sy += _lineH;
+
+            if (instance_exists(oPlayer1))
+            {
+                draw_text(_sx, _sy, "DEPTH: " + string(174.8*(global.currLevel-1)+(oPlayer1.y+8)*0.34) + " FEET");
+            }
+            _sy += _lineH * 2; // blank line, matches vanilla
+
+            draw_text(_sx, _sy, "MONEY: " + string(global.money)); _sy += _lineH;
+            draw_text(_sx, _sy, "KILLS: " + string(global.kills)); _sy += _lineH;
+
+            // debug: TIME is PER-LEVEL time (global.xtime, reset each level)
+            // over TOTAL run time (global.time), matching vanilla - not a
+            // single time value like this used to show
+            var _s = floor(global.xtime / 1000);
+            var _m = 0;
+            while (_s > 59)
+            {
+                _s -= 60;
+                _m += 1;
+            }
+            var _str = (_s < 10) ? ("0" + string(_s)) : string(_s);
+
+            var _s2 = floor(global.time / 1000);
+            var _m2 = 0;
+            while (_s2 > 59)
+            {
+                _s2 -= 60;
+                _m2 += 1;
+            }
+            var _str2 = (_s2 < 10) ? ("0" + string(_s2)) : string(_s2);
+
+            draw_text(_sx, _sy, "TIME:  " + string(_m) + ":" + _str + " / " + string(_m2) + ":" + _str2); _sy += _lineH;
+            draw_text(_sx, _sy, "SAVES: " + string(global.damsels)); _sy += _lineH;
+        }
+
+        draw_set_halign(fa_center);
+        draw_set_font(global.myFont);
+        draw_text(gw/2, gh/2 - 40, "PAUSED");
+
+        draw_set_font(global.myFontSmall);
+        // debug: wording matches vanilla (RETURN/DIE/QUIT, not RESUME/
+        // RESTART/QUIT) - still showing the rebindable ACTION name
+        // (START/BOMB/ROPE), not a hardcoded key, same convention the rest
+        // of this project's control hints already use
+        if (global.gamepadOn) draw_text(gw/2, gh/2 + 24, "START-RETURN   BOMB-DIE   ROPE-QUIT");
+        else draw_text(gw/2, gh/2 + 24, "ESC-RETURN   BOMB-DIE   ROPE-QUIT");
+
+        // debug: moved to the very bottom of the screen (its own row,
+        // separate from the resume/die/quit controls line above) and
+        // renamed to "Mod Settings" / F1, per request
+        draw_text(gw/2, gh - _lineH, "F1 - MOD SETTINGS");
+
+        draw_set_halign(fa_left);
     }
-
-    if (global.gamepadOn) draw_text(gw/2, gh/2 + 24, "START-RESUME   BOMB-RESTART   ROPE-QUIT");
-    else draw_text(gw/2, gh/2 + 24, "ESC-RESUME   BOMB-RESTART   ROPE-QUIT");
-
-    draw_set_halign(fa_left);
     draw_set_valign(fa_top);
 }
 else

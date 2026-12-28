@@ -1,9 +1,25 @@
+// debug: held-item positioning used to live here (Step, aka Step Normal),
+// reading oPlayer1.x/y - whether that reads oPlayer1's position for THIS
+// frame or the one before depends on which of oItem/oPlayer1 happens to run
+// its own Step first, which GameMaker schedules by instance creation order,
+// not anything visible in this file. If oItem's Step runs first, this read
+// oPlayer1's position from the END of the PREVIOUS frame, one full frame
+// stale - invisible while standing still (position isn't changing frame to
+// frame anyway) but a gap of exactly oPlayer1's current yVel while falling,
+// growing with fall speed exactly as reported live ("momentum based, the
+// faster you're falling the more it deviates"). Moved to End Step (see
+// Step_2.gml), which GameMaker guarantees runs only after every instance's
+// own (Normal) Step has already finished this frame - oPlayer1's position
+// is always settled by then, regardless of creation order.
 if ((x > __view_get( e__VW.XView, 0 )-16 and x < __view_get( e__VW.XView, 0 ) + __view_get( e__VW.WView, 0 )+16 and
     y > __view_get( e__VW.YView, 0 )-16 and y < __view_get( e__VW.YView, 0 ) + __view_get( e__VW.HView, 0 )+16) or
     type == "Rope")
 {
-    if (global.hasSpectacles) depth = 51;
-    else depth = 101;
+    if (not held)
+    {
+        if (global.hasSpectacles) depth = 51;
+        else depth = 101;
+    }
 
     if ((not instance_exists(oShopkeeper) or
         global.thiefLevel > 0 or
@@ -34,39 +50,7 @@ if ((x > __view_get( e__VW.XView, 0 )-16 and x < __view_get( e__VW.XView, 0 ) + 
     }
     else cost = 0;
 
-    if (held)
-    {
-        xVel = 0;
-        yVel = 0;
-        if (oPlayer1.facing == LEFT) x = oPlayer1.x - 4;  
-        if (oPlayer1.facing == RIGHT) x = oPlayer1.x + 4;
-    
-        if (heavy)
-        {
-            if (type == "Gold Idol" or type == "Crystal Skull" or type == "Lamp" or type == "Damsel")
-            {
-                if (oPlayer1.state == DUCKING and abs(oPlayer1.xVel) < 2) y = oPlayer1.y+2;
-                else y = oPlayer1.y;
-            }
-            else
-            {
-                if (oPlayer1.state == DUCKING and abs(oPlayer1.xVel) < 2) y = oPlayer1.y-2;
-                else y = oPlayer1.y-4;
-            }
-        }
-        else
-        {
-            if (oPlayer1.state == DUCKING and abs(oPlayer1.xVel) < 2) y = oPlayer1.y + 4;
-            else y = oPlayer1.y+2;  
-        }
-        depth = 1;
-    
-        if (oPlayer1.holdItem == 0)
-        {
-            held = false;
-        }
-    }
-    else if (not collision_point(x, y, oSolid, 0, 0))
+    if (not held and not collision_point(x, y, oSolid, 0, 0))
     {
         moveTo(xVel, yVel);
 

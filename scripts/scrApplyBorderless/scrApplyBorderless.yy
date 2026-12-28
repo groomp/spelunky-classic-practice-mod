@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scrApplyBorderless",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scrApplyBorderless",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

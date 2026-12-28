@@ -29,13 +29,14 @@ function scrInit() {
 
 	global.myFont = font_add_sprite(sFont, ord(" "), false, 0);
 	global.myFontSmall = font_add_sprite(sFontSmall, ord(" "), false, 0);
-	global.fullscreen = true;
+	global.fullscreen = false;
 	global.graphicsHigh = true;
 	global.downToRun = true;
 	global.gamepadOn = false;
 	global.screenScale = 1;
 	global.musicVol = 15;
 	global.soundVol = 15;
+	global.borderless = false;
 
 	global.keyUpVal = vk_up;
 	global.keyDownVal = vk_down;
@@ -50,15 +51,21 @@ function scrInit() {
 	global.keyFlareVal = ord("F");
 	global.keyPayVal = ord("P");
 
-	global.joyJumpVal = 2;
-	global.joyAttackVal = 1;
-	global.joyItemVal = 3;
-	global.joyRunVal = 7; // debug: right trigger = sprint
-	global.joyBombVal = 1; // debug: circle = bomb
-	global.joyRopeVal = 3; // debug: triangle = rope
-	global.joyFlareVal = 4;
-	global.joyPayVal = 6;
-	global.joyStartVal = 10;
+	// debug: these used to be legacy joystick_check_button() button indices
+	// (1-20) read against joyid, which oGamepad/Step_0.gml had hardcoded to
+	// slot 0 for run/bomb/rope/flare/pay - often a phantom device on
+	// Windows, so those five silently never worked on a real controller.
+	// Switched to gp_* button constants so everything goes through the
+	// modern gamepad_button_check() API against the real detected slot.
+	global.joyJumpVal = gp_face1;       // A / Cross
+	global.joyAttackVal = gp_face3;     // X / Square
+	global.joyItemVal = gp_shoulderl;   // LB
+	global.joyRunVal = gp_shoulderrb;   // RT
+	global.joyBombVal = gp_face2;       // B / Circle
+	global.joyRopeVal = gp_face4;       // Y / Triangle
+	global.joyFlareVal = gp_shoulderlb; // LT - flares aren't used any more, kept only so gamepad.cfg's format stays fixed-width
+	global.joyPayVal = gp_select;       // Back/Select
+	global.joyStartVal = gp_start;
 
 	file = file_text_open_read("settings.cfg");
 	if (file)
@@ -76,19 +83,44 @@ function scrInit() {
 	    if (str == "0") global.gamepadOn = false;
 	    else global.gamepadOn = true;
 	    file_text_readln(file);
+	    // debug: this used to immediately overwrite itself back to 1 right
+	    // after reading - the saved value from settings.cfg was discarded
+	    // every launch, which is also why oScreen/Create_0.gml's own
+	    // screen_scale had been hardcoded to 1 instead of this var
 	    global.screenScale = real(file_text_read_string(file));
-	    global.screenScale = 1;
 	    file_text_readln(file);
 	    global.musicVol = real(file_text_read_string(file));
 	    file_text_readln(file);
 	    global.soundVol = real(file_text_read_string(file));
+	    file_text_readln(file);
+	    // debug: borderless was added after settings.cfg already existed for
+	    // some players - an old file just won't have this line, so check eof
+	    // instead of assuming it's there and leave global.borderless at its
+	    // scrInit() default (false) when it isn't
+	    if (not file_text_eof(file))
+	    {
+	        str = file_text_read_string(file);
+	        global.borderless = (str == "1");
+	    }
 	    file_text_close(file);
 	}
+
+	if (global.screenScale > 4) global.screenScale = 4;
+	if (global.screenScale < 1) global.screenScale = 1;
 
 	if (global.musicVol > 17) global.musicVol = 17;
 	if (global.musicVol < 0) global.musicVol = 0;
 	if (global.soundVol > 17) global.soundVol = 17;
 	if (global.soundVol < 0) global.soundVol = 0;
+
+	// debug: global.fullscreen was only ever read/written as a checkbox flag
+	// (oCheckBox) - nothing ever actually called window_set_fullscreen with
+	// it, so a saved "unchecked" preference silently did nothing. Defaults
+	// to false now (requested - don't force fullscreen on first launch);
+	// option_windows_start_fullscreen is also off so the window doesn't
+	// flash fullscreen->windowed on startup before this line even runs.
+	window_set_fullscreen(global.fullscreen);
+	scrApplyBorderless();
 
 	file = file_text_open_read("keys.cfg");
 	if (file)
@@ -142,69 +174,13 @@ function scrInit() {
 	    file_text_close(file);
 	}
 
-	SS_SetSoundVol(global.musTitle, 2000 + 8000 * (global.musicVol/18));
-	SS_SetSoundVol(global.musCave, 2000 + 8000 * (global.musicVol/18));
-	SS_SetSoundVol(global.musLush, 2000 + 8000 * (global.musicVol/18));
-	SS_SetSoundVol(global.musIce, 2000 + 8000 * (global.musicVol/18));
-	SS_SetSoundVol(global.musTemple, 2000 + 8000 * (global.musicVol/18));
-	SS_SetSoundVol(global.musBoss, 2000 + 8000 * (global.musicVol/18));
-	SS_SetSoundVol(global.musVictory, 2000 + 8000 * (global.musicVol/18));
-	SS_SetSoundVol(global.musCredits, 2000 + 8000 * (global.musicVol/18));
-
-	SS_SetSoundVol(global.sndIgnite, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndTeleport, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndJetpack, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndWhip, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndJump, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndThrow, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndClimb1, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndClimb2, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndShotgun, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndBowPull, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndSteps, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndBlink1, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndBlink2, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndHit, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndHurt, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndDie, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndCoin, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndGem, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndPickup, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndChestOpen, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndPush, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndMattockBreak, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndTrap, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndClick, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndBreak, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndThud, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndThump, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndCrunch, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndSplash, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndFlame, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndExplosion, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndBoing, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndArrowTrap, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndDamsel, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndKiss, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndGhost, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndBat, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndGiantSpider, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndSpiderJump, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndFrog, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndZombie, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndMonkey, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndAlert, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndCavemanDie, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndAlien, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndLaser, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndLaserCharge, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndSmallExplode, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndPsychic, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndYetiYell, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndBigJump, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndSlam, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndPFall, 2000 + 8000 * (global.soundVol/18));
-	SS_SetSoundVol(global.sndTFall, 2000 + 8000 * (global.soundVol/18));
+	// debug: factored out to scrApplySoundVolumes() so the SETTINGS panel's
+	// MUSIC VOL/SOUND VOL rows (oDebugItemMenu/Step_0.gml) can re-run this
+	// live too, instead of only ever applying once here at startup - without
+	// that, changing those in-game updated the saved globals but never
+	// re-applied them to an already-loaded sound, so the sliders looked like
+	// they barely did anything until the next launch
+	scrApplySoundVolumes();
 
 	if (not joystick_exists(1) and not joystick_exists(2)) global.gamepadOn = false;
 

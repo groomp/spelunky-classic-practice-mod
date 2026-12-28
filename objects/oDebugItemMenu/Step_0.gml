@@ -14,17 +14,94 @@ else
     mouseLastY = my;
 }
 
-var overHeader = (mx >= menuX and mx <= menuX + (open ? itemW : itemHeaderW) and my >= menuY and my <= menuY + headerH);
-hoverHeader = overHeader;
+// ITEMS/WARP - hidden entirely while SETTINGS is open (see Draw_64.gml), so
+// their hover/click targets are suppressed too instead of sitting invisibly
+// underneath the centered settings panel
+var overHeader = false;
+var overWarpHeader = false;
+hoverHeader = false;
+hoverWarpHeader = false;
 
 var n = array_length(catalog);
 var maxScroll = max(0, n - visibleRows);
 var shown = min(n, visibleRows);
-
-// WARP header sits directly under whatever the ITEMS section is currently showing
 warpMenuY = menuY + headerH + (open ? shown*itemH : 0) + 4;
-var overWarpHeader = (mx >= menuX and mx <= menuX + (warpOpen ? warpItemW : warpHeaderW) and my >= warpMenuY and my <= warpMenuY + headerH);
-hoverWarpHeader = overWarpHeader;
+
+if (not settingsOpen)
+{
+    overHeader = (mx >= menuX and mx <= menuX + (open ? itemW : itemHeaderW) and my >= menuY and my <= menuY + headerH);
+    hoverHeader = overHeader;
+
+    // WARP header sits directly under whatever the ITEMS section is currently showing
+    overWarpHeader = (mx >= menuX and mx <= menuX + (warpOpen ? warpItemW : warpHeaderW) and my >= warpMenuY and my <= warpMenuY + headerH);
+    hoverWarpHeader = overWarpHeader;
+}
+
+// MOD SETTINGS panel - centered on screen, opened/closed with F1 (oScreen/
+// KeyPress_112.gml) instead of a clickable header. KEYBOARD/GAMEPAD are two
+// collapsible buttons side by side, mutually exclusive (opening one closes
+// the other) - showing both full rebind lists at once doesn't fit in this
+// game's 320x240 GUI space.
+var gw = display_get_gui_width();
+var gh = display_get_gui_height();
+var settingsHalfW = settingsItemW / 2;
+
+var activeList = keyboardOpen ? keyCatalog : (gamepadOpen ? joyCatalog : -1);
+var listRowsFit = max(1, floor((gh - (headerH*3 + settingsFixedRowCount*itemH + itemH + 8)) / itemH));
+var listShown = (activeList == -1) ? 0 : min(array_length(activeList), min(settingsVisibleRows, listRowsFit));
+var settingsMaxScroll = (activeList == -1) ? 0 : max(0, array_length(activeList) - listShown);
+
+var settingsPanelH = headerH + settingsFixedRowCount*itemH + itemH + headerH + listShown*itemH + itemH;
+var settingsMenuX = (gw - settingsItemW) / 2;
+var settingsMenuY = (gh - settingsPanelH) / 2;
+// debug: the "KEYBINDINGS" label sits in its own row directly above the
+// KEYBOARD/GAMEPAD buttons, not clickable itself
+var settingsLabelY = settingsMenuY + headerH + settingsFixedRowCount*itemH;
+var settingsBtnY = settingsLabelY + itemH;
+var settingsListY = settingsBtnY + headerH;
+
+settingsHoverRow = -1;
+settingsHoverKeyboardBtn = false;
+settingsHoverGamepadBtn = false;
+settingsHoverListRow = -1;
+if (settingsOpen)
+{
+    if (activeList != -1)
+    {
+        if (mouse_wheel_up()) settingsScrollOffset = max(0, settingsScrollOffset - 1);
+        if (mouse_wheel_down()) settingsScrollOffset = min(settingsMaxScroll, settingsScrollOffset + 1);
+    }
+
+    for (var srow = 0; srow < settingsFixedRowCount; srow += 1)
+    {
+        var srowY = settingsMenuY + headerH + srow*itemH;
+        if (mx >= settingsMenuX and mx < settingsMenuX + settingsItemW and my >= srowY and my < srowY + itemH)
+        {
+            settingsHoverRow = srow;
+        }
+    }
+
+    if (mx >= settingsMenuX and mx < settingsMenuX + settingsHalfW and my >= settingsBtnY and my < settingsBtnY + headerH)
+    {
+        settingsHoverKeyboardBtn = true;
+    }
+    else if (mx >= settingsMenuX + settingsHalfW and mx < settingsMenuX + settingsItemW and my >= settingsBtnY and my < settingsBtnY + headerH)
+    {
+        settingsHoverGamepadBtn = true;
+    }
+
+    if (activeList != -1)
+    {
+        for (var lrow = 0; lrow < listShown; lrow += 1)
+        {
+            var lrowY = settingsListY + lrow*itemH;
+            if (mx >= settingsMenuX and mx < settingsMenuX + settingsItemW and my >= lrowY and my < lrowY + itemH)
+            {
+                settingsHoverListRow = settingsScrollOffset + lrow;
+            }
+        }
+    }
+}
 
 var wn = array_length(warpCatalog);
 // row 0 of the WARP list is the SEED control (above OLMEC); rows 1..wn map
@@ -39,7 +116,7 @@ var warpMaxScroll = max(0, warpTotalRows - warpShown);
 hoverIndex = -1;
 hoverRemove = -1;
 hoverLock = -1;
-if (open)
+if (open and not settingsOpen)
 {
     if (mouse_wheel_up()) scrollOffset = max(0, scrollOffset - 1);
     if (mouse_wheel_down()) scrollOffset = min(maxScroll, scrollOffset + 1);
@@ -61,7 +138,7 @@ if (open)
 
 warpHoverIndex = -1;
 warpHoverLock = -1;
-if (warpOpen)
+if (warpOpen and not settingsOpen)
 {
     if (mouse_wheel_up()) warpScrollOffset = max(0, warpScrollOffset - 1);
     if (mouse_wheel_down()) warpScrollOffset = min(warpMaxScroll, warpScrollOffset + 1);
@@ -158,6 +235,9 @@ if (leftClick)
         {
             scrollOffset = 0;
             warpOpen = false;
+            settingsOpen = false;
+            rebindWaitingKey = -1;
+            rebindWaitingPad = -1;
         }
     }
     else if (overWarpHeader)
@@ -167,7 +247,145 @@ if (leftClick)
         {
             warpScrollOffset = 0;
             open = false;
+            settingsOpen = false;
+            rebindWaitingKey = -1;
+            rebindWaitingPad = -1;
         }
+    }
+    else if (settingsOpen and settingsHoverRow == settingsRowFullscreen)
+    {
+        // FULLSCREEN toggle - mutually exclusive with BORDERLESS (both cover
+        // the whole screen, just through different APIs; see
+        // scrApplyBorderless's own comment). Only re-run scrApplyBorderless()
+        // when turning fullscreen OFF, to restore the normal windowed size -
+        // calling it while turning fullscreen ON manually resized/
+        // repositioned a window GameMaker had just put into real exclusive
+        // fullscreen, stacking a stray extra zoom on top of its own native
+        // fullscreen scaling.
+        global.fullscreen = not global.fullscreen;
+        if (global.fullscreen) global.borderless = false;
+        window_set_fullscreen(global.fullscreen);
+        if (global.fullscreen)
+        {
+            // debug: WINDOW SIZE should only ever affect windowed mode, not
+            // fullscreen - but scrApplyScreenScale() leaves whatever it last
+            // set (e.g. 640x480 at 2X) sitting on the view/port, and
+            // entering fullscreen doesn't clear that on its own. GameMaker's
+            // native fullscreen scaling then stretches THAT leftover size to
+            // fill the display instead of a clean 320x240, compounding into
+            // a double zoom - confirmed: WINDOW SIZE 1X->FULLSCREEN looked
+            // right, 2X->FULLSCREEN looked doubly zoomed, for exactly this
+            // reason. Resetting to a clean 320x240 base here first means
+            // fullscreen always looks the same regardless of whatever
+            // WINDOW SIZE was set to beforehand.
+            //
+            // debug: ALSO keeps every OTHER room's own stored camera config
+            // in sync, not just the currently active one - level rooms
+            // rebuild their camera from scratch from their OWN stored
+            // room_set_view config every time they're re-entered (every
+            // level attempt), discarding a live-only view/port change the
+            // moment a new level loads (confirmed - see
+            // scrApplyRoomViews's own comment for the full story)
+            scrApplyRoomViews(320, 240);
+
+            if (view_enabled)
+            {
+                // debug: view_set_wview()/view_set_hview() aren't real
+                // functions in this project's GameMaker version - view size
+                // is a camera property here, set through __view_set (see
+                // __view_set_internal.gml), not a direct view_set_* call
+                // like wport/hport are
+                __view_set(e__VW.WView, 0, 320);
+                __view_set(e__VW.HView, 0, 240);
+                view_set_wport(0, 320);
+                view_set_hport(0, 240);
+            }
+        }
+        else
+        {
+            scrApplyBorderless();
+        }
+        scrSaveSettingsCfg();
+    }
+    else if (settingsOpen and settingsHoverRow == settingsRowBorderless)
+    {
+        // BORDERLESS FULLSCREEN toggle - its own "fullscreen windowed" mode
+        // (see scrApplyBorderless), not just hiding the title bar on the
+        // small screenScale-sized window, which barely looked different.
+        // Always fills the whole display - WINDOW SIZE has no effect on it
+        // (see the matching guard in scrApplyScreenScale)
+        global.borderless = not global.borderless;
+        if (global.borderless and global.fullscreen)
+        {
+            // debug: only actually call window_set_fullscreen(false) when
+            // fullscreen was truly on - calling it unconditionally (even
+            // when fullscreen was already off) risked a deferred/next-frame
+            // window-geometry reset from GameMaker's own fullscreen-exit
+            // handling stomping on the resize scrApplyBorderless() just did,
+            // leaving the window stuck small instead of filling the display
+            global.fullscreen = false;
+            window_set_fullscreen(false);
+        }
+        scrApplyBorderless();
+        scrSaveSettingsCfg();
+    }
+    else if (settingsOpen and settingsHoverRow == settingsRowScale)
+    {
+        // WINDOW SIZE - 1X/2X/3X/4X, same left/right split as the volume
+        // rows. Only meaningful in windowed mode, but harmless to change
+        // while fullscreen - it applies next time fullscreen is turned off.
+        global.screenScale = clamp(global.screenScale + (mx < settingsMenuX + settingsItemW/2 ? -1 : 1), 1, 4);
+        scrApplyScreenScale();
+        scrSaveSettingsCfg();
+    }
+    else if (settingsOpen and settingsHoverRow == settingsRowMusicVol)
+    {
+        // MUSIC VOL - left half of the row decreases, right half increases.
+        // scrApplySoundVolumes() actually re-applies it to the loaded sound
+        // assets live - just saving the number (scrSaveSettingsCfg) never
+        // did anything until the next launch re-read it in scrInit()
+        global.musicVol = clamp(global.musicVol + (mx < settingsMenuX + settingsItemW/2 ? -1 : 1), 0, 17);
+        scrApplySoundVolumes();
+        scrSaveSettingsCfg();
+    }
+    else if (settingsOpen and settingsHoverRow == settingsRowSoundVol)
+    {
+        // SOUND VOL - same left/right split as MUSIC VOL
+        global.soundVol = clamp(global.soundVol + (mx < settingsMenuX + settingsItemW/2 ? -1 : 1), 0, 17);
+        scrApplySoundVolumes();
+        scrSaveSettingsCfg();
+    }
+    else if (settingsOpen and settingsHoverKeyboardBtn)
+    {
+        keyboardOpen = not keyboardOpen;
+        gamepadOpen = false;
+        settingsScrollOffset = 0;
+        rebindWaitingKey = -1;
+        rebindWaitingPad = -1;
+    }
+    else if (settingsOpen and settingsHoverGamepadBtn)
+    {
+        gamepadOpen = not gamepadOpen;
+        keyboardOpen = false;
+        settingsScrollOffset = 0;
+        rebindWaitingKey = -1;
+        rebindWaitingPad = -1;
+    }
+    else if (settingsOpen and keyboardOpen and settingsHoverListRow > -1)
+    {
+        // key rebind row - the actual capture happens in KeyPress_1 (Any
+        // Key), since that's the only event that reliably tells us which
+        // key was just pressed; clicking a different row while already
+        // waiting just retargets it
+        rebindWaitingPad = -1;
+        rebindWaitingKey = settingsHoverListRow;
+    }
+    else if (settingsOpen and gamepadOpen and settingsHoverListRow > -1)
+    {
+        // gamepad rebind row - captured in Step via scrCheckAnyGamepadButton(),
+        // since there's no "any gamepad button" event to hook like KeyPress_1
+        rebindWaitingKey = -1;
+        rebindWaitingPad = settingsHoverListRow;
     }
     else if (open and hoverRemove > -1)
     {
@@ -239,6 +457,30 @@ if (leftClick)
     else if (warpOpen)
     {
         warpOpen = false;
+    }
+    else if (settingsOpen)
+    {
+        settingsOpen = false;
+        rebindWaitingKey = -1;
+        rebindWaitingPad = -1;
+    }
+}
+
+// debug: poll for a gamepad rebind capture - no "any gamepad button" event
+// exists to hook the way KeyPress_1 hooks keyboard, so this has to happen
+// here every frame while a gamepad rebind row is selected
+if (rebindWaitingPad > -1)
+{
+    var _padBtn = scrCheckAnyGamepadButton();
+    if (keyboard_check_pressed(vk_escape))
+    {
+        rebindWaitingPad = -1;
+    }
+    else if (_padBtn > -1)
+    {
+        variable_global_set(joyCatalog[rebindWaitingPad][1], _padBtn);
+        rebindWaitingPad = -1;
+        scrSaveGamepadCfg();
     }
 }
 

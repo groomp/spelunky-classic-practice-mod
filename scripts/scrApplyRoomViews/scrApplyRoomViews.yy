@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scrApplyRoomViews",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scrApplyRoomViews",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
