@@ -125,14 +125,31 @@ if (instance_exists(oPlayer1))
         if (not wasDead) global.debugReapplyLocks = true;
         wasDead = true;
 
-        // debug: skip the whole game-over screen and instantly restart back
-        // into the pinned WARP level (if any), regardless of which level you
-        // actually died on - != 0, not > 0, since Black Market/City of Gold
-        // use negative sentinels (see scrDebugWarpToLevel)
-        if (global.debugLockedLevel != 0)
+        // debug: Mod Settings' SHOW GAME OVER toggle (global.showGameOver) -
+        // OFF skips the whole game-over screen and instantly restarts
+        // instead. With a level locked (!= 0, not > 0, since Black Market/
+        // City of Gold use negative sentinels - see scrDebugWarpToLevel),
+        // back into that pinned WARP level. With NO level locked, straight
+        // to the hub - NOT a fresh regeneration of the level you just died
+        // on (confirmed: that's not what "instant restart" should mean for
+        // an ordinary unlocked death, it just kept dumping you back into a
+        // new 1-1 instead of actually ending the run). ON (default) always
+        // falls through to the normal game-over screen
+        if (not global.showGameOver)
         {
-            show_debug_message("LOCK WARP: dying oPlayer1 id=" + string(oPlayer1.id) + " warping to level " + string(global.debugLockedLevel));
-            scrDebugWarpToLevel(global.debugLockedLevel);
+            if (global.debugLockedLevel != 0)
+            {
+                show_debug_message("INSTANT RESTART: dying oPlayer1 id=" + string(oPlayer1.id) + " warping to level " + string(global.debugLockedLevel));
+                scrDebugWarpToLevel(global.debugLockedLevel);
+            }
+            else
+            {
+                show_debug_message("INSTANT RESTART: dying oPlayer1 id=" + string(oPlayer1.id) + " no level locked, going to hub");
+                stopAllMusic();
+                scrClearGlobals();
+                global.titleStart = 2; // start at rope, not the "DEREK YU PRESENTS" splash
+                room_goto(rTitle);
+            }
         }
         else if (drawStatus == 0)
         {

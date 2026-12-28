@@ -33,10 +33,40 @@ function scrInit() {
 	global.graphicsHigh = true;
 	global.downToRun = true;
 	global.gamepadOn = false;
-	global.screenScale = 1;
+	global.screenScale = 3; // debug: default WINDOW SIZE for a fresh install (no settings.cfg yet)
 	global.musicVol = 15;
 	global.soundVol = 15;
 	global.borderless = false;
+	global.infiniteMattock = false;
+	global.godMode = false;
+	global.allowDownTeleport = false;
+	global.gameSpeedMult = 1;
+	global.hardMode = false;
+	global.olmecNoSpawn = false;
+	global.showGameOver = true;
+
+	// debug: SAVE STATE/LOAD STATE (oDebugItemMenu's Mod Settings) - session
+	// only, never written to settings.cfg. A position/stats practice
+	// checkpoint, not a true engine savestate (see modRowSaveState's own
+	// comment in oDebugItemMenu/Step_0.gml for why) - ssValid starts false
+	// so LOAD STATE is inert until something's actually been saved this session
+	global.ssValid = false;
+	global.ssLevelId = noone;
+	global.ssCurrLevel = noone;
+
+	// debug: SAVE STATE's on-screen confirmation uses its own dedicated
+	// timer/text, not the shared global.message/messageTimer system every
+	// other in-game message uses - that system only counts down in some
+	// contexts (oLevel/Draw_0.gml gates its own countdown behind
+	// "not global.darkLevel", and oGame's own Draw GUI dispatch has its own
+	// confirmed reliability issues after a pause/resume cycle - see
+	// oGame/Draw_64.gml's comment), which is exactly why "STATE SAVED" could
+	// get stuck on screen. Drawn/decremented unconditionally from oScreen's
+	// own Draw GUI event instead (oScreen/Draw_64.gml) - that instance always
+	// stays active, pause or not, so this always counts down reliably
+	global.ssConfirmText = "";
+	global.ssConfirmColor = c_yellow;
+	global.ssConfirmTimer = 0;
 
 	global.keyUpVal = vk_up;
 	global.keyDownVal = vk_down;
@@ -50,6 +80,8 @@ function scrInit() {
 	global.keyRopeVal = ord("S");
 	global.keyFlareVal = ord("F");
 	global.keyPayVal = ord("P");
+	global.keySaveStateVal = vk_f8;
+	global.keyLoadStateVal = vk_f9;
 
 	// debug: these used to be legacy joystick_check_button() button indices
 	// (1-20) read against joyid, which oGamepad/Step_0.gml had hardcoded to
@@ -101,6 +133,27 @@ function scrInit() {
 	    {
 	        str = file_text_read_string(file);
 	        global.borderless = (str == "1");
+	        file_text_readln(file);
+
+	        // debug: infiniteMattock/godMode/allowDownTeleport/gameSpeedMult/
+	        // hardMode used to be read back here. They're intentionally no
+	        // longer persisted - these are per-run cheat/practice toggles
+	        // that should always come back OFF (scrInit()'s own defaults
+	        // above) the next time the game is launched, not whatever they
+	        // were left at last session. keySaveStateVal/keyLoadStateVal are
+	        // a real key-binding preference though, so those still persist
+	        // same as before - an old file missing them just leaves
+	        // scrInit()'s own F8/F9 defaults in place
+	        if (not file_text_eof(file))
+	        {
+	            global.keySaveStateVal = real(file_text_read_string(file));
+	            file_text_readln(file);
+
+	            if (not file_text_eof(file))
+	            {
+	                global.keyLoadStateVal = real(file_text_read_string(file));
+	            }
+	        }
 	    }
 	    file_text_close(file);
 	}
@@ -112,6 +165,9 @@ function scrInit() {
 	if (global.musicVol < 0) global.musicVol = 0;
 	if (global.soundVol > 17) global.soundVol = 17;
 	if (global.soundVol < 0) global.soundVol = 0;
+
+	global.gameSpeedMult = clamp(global.gameSpeedMult, 0.5, 3);
+	scrApplyGameSpeed();
 
 	// debug: global.fullscreen was only ever read/written as a checkbox flag
 	// (oCheckBox) - nothing ever actually called window_set_fullscreen with

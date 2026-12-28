@@ -36,7 +36,7 @@ if (hit and not isRoom("rTitle") and not isRoom("rHighscores"))
     }
     
     // break mattock
-    if (rand(1,20) == 1 and not global.isTunnelMan)
+    if (rand(1,20) == 1 and not global.isTunnelMan and not global.infiniteMattock)
     {
         with oPlayer1
         {

@@ -1,5 +1,6 @@
 action_inherited();
 script_execute(characterCreateEvent,0,0,0,0,0);
+
 // for debugging
 firstLevelSkip = 1;
 levelSkip = 1;

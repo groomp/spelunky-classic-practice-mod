@@ -4,6 +4,18 @@
     musicFadeTimer += 1;
 }*/
 
+// debug: one-time per level - rebind the camera's follow target to the
+// ACTUAL LIVE oPlayer1 instance (see Create_0's matching comment for why
+// the target bound at GAME START never had a real instance to follow) and
+// snap to it immediately so the first visible frame is already centered
+if (not levelCameraInit and instance_exists(oPlayer1))
+{
+    __view_set(e__VW.Object, 0, oPlayer1.id);
+    __view_set(e__VW.XView, 0, oPlayer1.x - 160);
+    __view_set(e__VW.YView, 0, oPlayer1.y - 120);
+    levelCameraInit = true;
+}
+
 if (view_enabled)
 {
     // shake the screen

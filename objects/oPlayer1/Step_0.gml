@@ -10,6 +10,15 @@ if (global.plife > 99) global.plife = 99;
 if (global.bombs > 99) global.bombs = 99;
 if (global.rope > 99) global.rope = 99;
 
+// debug: GOD MODE - keep the existing hit-invincibility countdown topped up
+// every step so it can never reach 0. Every enemy's own
+// Collision_oCharacter event (oEnemy, oYeti, oBat, oShopkeeper, etc, 18
+// files total) already gates its own damage behind "other.invincible == 0",
+// so this alone blocks all enemy-contact damage for free without touching
+// any of those files. Lava/crush/falling/arrows don't check invincible at
+// all, so those are separately guarded at their own sites below.
+if (global.godMode and not dead) invincible = 2;
+
 if (global.hasCape and not instance_exists(oCape)) instance_create(x, y, oCape);
 
 if (instance_exists(oCape))
@@ -193,7 +202,7 @@ if (burning > 0)
 }
 
 // LAVA
-if (collision_point(x, y+6, oLava, 0, 0))
+if (collision_point(x, y+6, oLava, 0, 0) and not global.godMode)
 {
     if (not dead)
     {
@@ -218,7 +227,7 @@ if (global.hasJetpack and platformCharacterIs(ON_GROUND))
 }
 
 // fall off bottom of screen
-if (y > room_height + 16 and not dead)
+if (y > room_height + 16 and not dead and not global.godMode)
 {
     if (isRealLevel()) global.miscDeaths[10] += 1;
     global.plife -= 99;
@@ -268,17 +277,20 @@ if (active)
     else if (platformCharacterIs(ON_GROUND) and fallTimer > 16 and not collision_rectangle(x-8, y-8, x+8, y+8, oSpringTrap, 0, 0)) // LONG DROP
     {
         // LONG DROP
-        stunned = true;
-        if (fallTimer > 48) global.plife -= 10;
-        else if (fallTimer > 32) global.plife -= 2;
-        else global.plife -= 1;
-        if (global.plife < 1)
+        if (not global.godMode)
         {
-            scrCreateBlood(x, y, 3);
-            if (isRealLevel()) global.miscDeaths[3] += 1;
+            stunned = true;
+            stunTimer += 60;
+            if (fallTimer > 48) global.plife -= 10;
+            else if (fallTimer > 32) global.plife -= 2;
+            else global.plife -= 1;
+            if (global.plife < 1)
+            {
+                scrCreateBlood(x, y, 3);
+                if (isRealLevel()) global.miscDeaths[3] += 1;
+            }
         }
         bounced = true;
-        stunTimer += 60;
         yVel = -3;
         fallTimer = 0;
         obj = instance_create(x-4, y+6, oPoof);
@@ -936,6 +948,15 @@ if ((checkAttackPressed() or checkStartPressed()) and dead)
             global.customLevel = false;
             room_goto(rLoadLevel);
         }
+        else if (global.debugLockedLevel != 0)
+        {
+            // debug: reaching this point at all means SHOW GAME OVER was ON
+            // (oGame/Step_0.gml instantly restarts instead when it's OFF, so
+            // this continue-handler never even runs in that case) - a
+            // locked level still always returns here after the screen,
+            // instead of falling through to rHighscores/hub
+            scrDebugWarpToLevel(global.debugLockedLevel);
+        }
         else
         {
             scrClearGlobals();
@@ -944,7 +965,7 @@ if ((checkAttackPressed() or checkStartPressed()) and dead)
             if (isRoom("rStars")) global.scoresStart = 3;
             room_goto(rHighscores);
         }
-    }    
+    }
 }
 
 inGame = true;
@@ -1498,7 +1519,7 @@ if (global.plife < -99 and visible)
 if (global.plife >= -99 and visible and sprite_index != sPExit and sprite_index != sDamselExit and sprite_index != sTunnelExit)
 {
 // crushed
-if (collision_point(x, y, oSolid, 0, 0))
+if (collision_point(x, y, oSolid, 0, 0) and not global.godMode)
 {
     if (global.plife > 0)
     {
@@ -1518,7 +1539,7 @@ if (collision_point(x, y, oSolid, 0, 0))
     visible = false;
 }
 
-if (collision_rectangle(x-8, y-8, x+8, y+8, oArrow, 0, 0))
+if (collision_rectangle(x-8, y-8, x+8, y+8, oArrow, 0, 0) and not global.godMode)
 {
     obj = instance_nearest(x, y, oArrow);
     if (obj and abs(obj.xVel) > 3 and not obj.safe)
@@ -1543,7 +1564,7 @@ if (collision_rectangle(x-8, y-8, x+8, y+8, oArrow, 0, 0))
     }
 }
 
-if (collision_rectangle(x-8, y-8, x+8, y+8, oRock, 0, 0))
+if (collision_rectangle(x-8, y-8, x+8, y+8, oRock, 0, 0) and not global.godMode)
 {
     obj = instance_nearest(x, y, oRock);
     if (obj and abs(obj.xVel) > 4 and not obj.safe and not stunned and not dead)
@@ -1572,7 +1593,7 @@ if (collision_rectangle(x-8, y-8, x+8, y+8, oRock, 0, 0))
     }
 }
 
-if (collision_rectangle(x-8, y-8, x+8, y+8, oLaser, 0, 0))
+if (collision_rectangle(x-8, y-8, x+8, y+8, oLaser, 0, 0) and not global.godMode)
 {
     obj = instance_nearest(x, y, oLaser);
     if (obj)
@@ -1599,7 +1620,7 @@ if (collision_rectangle(x-8, y-8, x+8, y+8, oLaser, 0, 0))
     }
 }
 
-if (collision_rectangle(x-8, y-8, x+8, y+8, oPsychicWave, 0, 0) and not stunned and not dead)
+if (collision_rectangle(x-8, y-8, x+8, y+8, oPsychicWave, 0, 0) and not stunned and not dead and not global.godMode)
 {
     obj = instance_nearest(x, y, oPsychicWave);
     if (obj)
@@ -1619,7 +1640,7 @@ if (collision_rectangle(x-8, y-8, x+8, y+8, oPsychicWave, 0, 0) and not stunned 
     }
 }
 
-if (collision_rectangle(x-8, y-8, x+8, y+8, oExplosion, 0, 0))
+if (collision_rectangle(x-8, y-8, x+8, y+8, oExplosion, 0, 0) and not global.godMode)
 {
     global.plife -= 10;
     if (global.plife > 0 and isRealLevel()) global.miscDeaths[1] += 1;
@@ -1637,7 +1658,7 @@ if (collision_rectangle(x-8, y-8, x+8, y+8, oExplosion, 0, 0))
 obj = collision_rectangle(x-6, y-6, x+6, y+7, oSpearsLeft, 0, 0); instance_nearest(x, y, oSpearsLeft);
 if (obj)
 {
-    if (obj.image_index >= 20 and obj.image_index < 24)
+    if (obj.image_index >= 20 and obj.image_index < 24 and not global.godMode)
     {
         if (global.plife > 0 and isRealLevel())  global.miscDeaths[7] += 1;
     
@@ -1654,7 +1675,7 @@ if (obj)
     }
 }
 
-if (collision_rectangle(x-6, y-6, x+6, y+7, oSmashTrap, 0, 0))
+if (collision_rectangle(x-6, y-6, x+6, y+7, oSmashTrap, 0, 0) and not global.godMode)
 {
     if (global.plife > 0 and isRealLevel()) global.miscDeaths[8] += 1;
 
@@ -1678,7 +1699,7 @@ if (collision_rectangle(x-6, y-6, x+6, y+7, oSmashTrap, 0, 0))
 obj = collision_rectangle(x-2, y-9, x+2, y-7, oCeilingTrap, 0, 0); //instance_nearest(x, y-8, oCeilingTrap);
 if (obj)
 {
-    if (obj.status > 0)
+    if (obj.status > 0 and not global.godMode)
     {
         if (global.plife > 0 and isRealLevel()) global.miscDeaths[9] += 1;
 
@@ -1698,7 +1719,7 @@ if (colSpikes and dead)
 }
 else myGrav = 0.6;
 
-if (colSpikes and yVel > 0 and (fallTimer > 4 or stunned))
+if (colSpikes and yVel > 0 and (fallTimer > 4 or stunned) and not global.godMode)
 {
     if (not dead)
     {

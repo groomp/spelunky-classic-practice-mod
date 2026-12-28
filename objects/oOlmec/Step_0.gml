@@ -217,7 +217,12 @@ else if (status == SLAM)
         }
         else
         {
-            if (rand(1,2) == 1 or not oPlayer1.active) status = IDLE;
+            // debug: mod - OLMEC STOMP SPAWNS toggle (oDebugItemMenu's Mod
+            // Settings). Normally a 50/50 chance (rand(1,2)==1) between
+            // IDLE and CREATE (CREATE spawns the yellow psychic balls/
+            // enemies, see status==CREATE above) - global.olmecNoSpawn
+            // forces it to always IDLE, 0% spawn chance
+            if (global.olmecNoSpawn or rand(1,2) == 1 or not oPlayer1.active) status = IDLE;
             else status = CREATE;
             xVel = 0;
             yVel = 0;

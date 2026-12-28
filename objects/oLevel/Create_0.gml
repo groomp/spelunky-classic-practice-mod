@@ -19,6 +19,17 @@ musicFadeTimer = 0;
 global.xviewPrev = 0
 global.yviewPrev = 0;
 
+// debug: the camera's object-follow target for this room was bound via
+// room_set_view() back at GAME START (scrApplyRoomViews(), called once from
+// oScreen/Create_0.gml), before any oPlayer1 instance existed yet - per
+// GameMaker's own docs, if no instance of the followed object exists at the
+// moment the target is set, the view just never moves, ever, even once a
+// real instance shows up later (confirmed - this is why the camera looked
+// permanently stuck at level start regardless of screenScale/view size).
+// oLevel's own Step event (below) rebinds the follow target to the actual
+// LIVE oPlayer1 instance once this level has one
+levelCameraInit = false;
+
 global.xmoney = 0;
 global.xtime = 0;
 

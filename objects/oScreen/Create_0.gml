@@ -73,8 +73,12 @@ window_set_size(w, h);
 // for why that's necessary (level rooms rebuild their camera from scratch
 // from THEIR OWN stored room_set_view config every time they're re-entered,
 // discarding any earlier live-only view/port tweak the moment a new level
-// loads)
-scrApplyRoomViews(w, h);
+// loads). Always (320,240), not w,h - every room's port stays native now,
+// with GameMaker's own automatic output scaling (not a manually-grown port)
+// stretching it to fill whatever size the window actually is. Harmless that
+// this gets immediately re-baked again by scrApplyBorderless() below either
+// way (which itself calls scrApplyScreenScale() in the non-borderless case)
+scrApplyRoomViews();
 
 // debug: scrInit() (called at the very top of this event) already called
 // scrApplyBorderless() once to restore a saved BORDERLESS FULLSCREEN state -

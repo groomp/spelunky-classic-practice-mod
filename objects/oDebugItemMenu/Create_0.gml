@@ -119,10 +119,25 @@ seedEditText = "";
 // instead of the separate rKeyConfig/rJoyConfig rooms, which had no way to
 // reach them either (oKeyConfigButton/oJoyConfigButton were never placed
 // in any room).
-settingsOpen = false;
+//
+// debug: split into two panels per request - F1 GAME SETTINGS (display/
+// audio/keybindings, oScreen/KeyPress_112.gml) and F2 MOD SETTINGS (god
+// mode/infinite mattock/etc, oScreen/KeyPress_113.gml), mutually exclusive
+// like KEYBOARD/GAMEPAD already were. Both share the row-hover/scroll state
+// below and the layout math in Draw_64.gml/Step_0.gml, which branches on
+// whichever one is actually open.
+gameSettingsOpen = false;
+modSettingsOpen = false;
 settingsHoverRow = -1;
 settingsScrollOffset = 0;
 settingsVisibleRows = 7;
+
+// debug: -1 = inactive. Counts down to 0, then calls scrApplyBorderless()
+// once - used only when turning BORDERLESS on while real exclusive
+// FULLSCREEN was active, to apply it a frame late instead of in the same
+// frame as window_set_fullscreen(false) (see Step_0.gml's BORDERLESS
+// toggle for why)
+borderlessApplyDelay = -1;
 settingsItemW = 240; // debug: centered panel is wider than the old corner box - room for two half-width KEYBOARD/GAMEPAD columns
 
 // KEYBOARD/GAMEPAD rebind lists are two collapsible buttons side by side,
@@ -172,12 +187,33 @@ joyCatalog = [
     ["PURCHASE", "joyPayVal"],
 ];
 
-// settings row layout - just the 5 always-visible rows now; KEYBOARD/
-// GAMEPAD are their own collapsible lists (keyCatalog/joyCatalog), indexed
-// directly into their own array instead of through a shared flat offset
-settingsRowFullscreen = 0;
-settingsRowBorderless = 1;
-settingsRowScale = 2;
-settingsRowMusicVol = 3;
-settingsRowSoundVol = 4;
-settingsFixedRowCount = 5;
+// GAME SETTINGS (F1) row layout - display/audio, plus KEYBOARD/GAMEPAD
+// (their own collapsible lists below the fixed rows - keyCatalog/
+// joyCatalog, indexed directly into their own array instead of through a
+// shared flat offset)
+gameRowFullscreen = 0;
+gameRowBorderless = 1;
+gameRowScale = 2;
+gameRowMusicVol = 3;
+gameRowSoundVol = 4;
+gameSettingsFixedRowCount = 5;
+
+// MOD SETTINGS (F2) row layout - practice/cheat toggles, no KEYBOARD/
+// GAMEPAD section below these
+//
+// debug: SAVE STATE/LOAD STATE are pinned to the LAST two rows on purpose -
+// any new toggle added later goes right before them (bump its own number in,
+// shift modRowSaveState/modRowLoadState/modSettingsFixedRowCount up by one),
+// never after. GAME SPEED (modRowSpeedHack) must stay DIRECTLY above SAVE
+// STATE (no other row between them) - a new toggle added later goes before
+// modRowSpeedHack, not between it and modRowSaveState
+modRowGodMode = 0;
+modRowInfiniteMattock = 1;
+modRowTeleportDown = 2;
+modRowHardMode = 3;
+modRowOlmecNoSpawn = 4;
+modRowShowGameOver = 5;
+modRowSpeedHack = 6;
+modRowSaveState = 7;
+modRowLoadState = 8;
+modSettingsFixedRowCount = 9;

@@ -23,10 +23,21 @@ function scrInitLevel() {
 	***********************************************************************************/
 
 	// debug: SEED - force-reapply the locked seed so this level regenerates
-	// with the exact same layout as last time (for repeated practice, or
-	// after typing in a specific seed number); otherwise just capture
-	// whatever seed is about to produce this level, for display/locking later
-	if (global.debugSeedLocked) random_set_seed(global.debugSeed);
+	// deterministically (for repeated practice, or after typing in a
+	// specific seed number); otherwise just capture whatever seed is about
+	// to produce this level, for display/locking later.
+	//
+	// debug: offset by global.currLevel, not just the raw locked seed on its
+	// own - re-seeding to the EXACT same value for every level meant 1-2,
+	// 1-3, 1-4 etc. all replayed the identical RNG sequence from scratch,
+	// producing (near) identical layouts instead of a complete run's worth
+	// of distinct levels (confirmed - this is what made a "seeded run" look
+	// like the same level repeated). Still reproduces one single level
+	// identically on retry (practice-locking a level you haven't left
+	// yet keeps global.currLevel unchanged, so the resulting seed is the
+	// same each time) - this fixes the whole-run case without breaking the
+	// single-level one
+	if (global.debugSeedLocked) random_set_seed(global.debugSeed + global.currLevel);
 	else global.debugSeed = random_get_seed();
 
 	global.levelType = 0;

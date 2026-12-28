@@ -54,21 +54,21 @@ function scrEntityGen() {
 	                        not global.giantSpider and
 	                        not collision_point(x+16, y+16, oSolid, 0, 0) and
 	                        not collision_point(x+16, y+32, oSolid, 0, 0) and
-	                        rand(1,40) == 1)
+	                        scrEnemyRand(40) == 1)
 	                    {
 	                        instance_create(x, y+16, oGiantSpiderHang);
 	                        global.giantSpider = true;
 	                    }
 	                    else if (global.darkLevel and rand(1,60) == 1) instance_create(x, y+16, oLamp);
-	                    else if (global.darkLevel and rand(1,40) == 1) instance_create(x, y+16, oScarab);
-	                    else if (rand(1,60) == 1) instance_create(x, y+16, oBat);
-	                    else if (rand(1,80) == 1) instance_create(x, y+16, oSpiderHang);
+	                    else if (global.darkLevel and scrEnemyRand(40) == 1) instance_create(x, y+16, oScarab);
+	                    else if (scrEnemyRand(60) == 1) instance_create(x, y+16, oBat);
+	                    else if (scrEnemyRand(80) == 1) instance_create(x, y+16, oSpiderHang);
 	                }
             
 	                if (not collision_point(x, y-16, oSolid, 0, 0))
 	                {
-	                    if (rand(1,60) == 1) instance_create(x, y-16, oSnake);
-	                    else if (rand(1,800) == 1) instance_create(x, y-16, oCaveman);
+	                    if (scrEnemyRand(60) == 1) instance_create(x, y-16, oSnake);
+	                    else if (scrEnemyRand(800) == 1) instance_create(x, y-16, oCaveman);
 	                }
 	            }
 	        }
@@ -149,7 +149,7 @@ function scrEntityGen() {
 	        {
 	            n = point_distance(x, y, oEntrance.x, oEntrance.y);
 	            if (not isInShop(x, y) and
-	                rand(1,4) == 1 and not
+	                scrTrapRand(4) == 1 and not
 	                (y == oEntrance.y and n < 144) and
 	                n > 48)
 	            {
@@ -237,7 +237,7 @@ function scrEntityGen() {
 	            {
 	                instance_create(x, y-32, oTikiTorch);
 	            }
-	            else if (rand(1,12) == 1 and
+	            else if (scrTrapRand(12) == 1 and
 	                     x != 160 and x != 176 and x != 320 and x != 336 and x != 480 and x != 496)
 	            {
 	                if (collision_point(x, y-16, oSolid, 0, 0))
@@ -269,8 +269,8 @@ function scrEntityGen() {
 	                if (global.cemetary) n = 60;
 	                else n = 80;
                 
-	                if (global.darkLevel and rand(1,40) == 1) instance_create(x, y+16, oScarab);
-	                else if (rand(1,n) == 1) instance_create(x, y+16, oBat);
+	                if (global.darkLevel and scrEnemyRand(40) == 1) instance_create(x, y+16, oScarab);
+	                else if (scrEnemyRand(n) == 1) instance_create(x, y+16, oBat);
 	                // else if (rand(1,40) == 1) instance_create(x, y+16, oSpiderHang);
 	            }
             
@@ -280,20 +280,20 @@ function scrEntityGen() {
 	            {
 	                if (global.cemetary)
 	                {
-	                    if (rand(1,25) == 1) instance_create(x, y-16, oZombie);
-	                    else if (rand(1,160) == 1) instance_create(x, y-16, oVampire);
+	                    if (scrEnemyRand(25) == 1) instance_create(x, y-16, oZombie);
+	                    else if (scrEnemyRand(160) == 1) instance_create(x, y-16, oVampire);
 	                }
 	                else if (not collision_point(x, y-16, oWater, 0, 0))
 	                {
 	                    if (global.blackMarket and (y mod 128 == 0)) n = 0; // to prevent mantraps from spawning near shopkeepers in black market 
 	                    else n = 1;
-	                    if (rand(1,60) == n) instance_create(x, y-16, oManTrap);
-	                    else if (rand(1,60) == 1) instance_create(x, y-16, oCaveman);
-	                    else if (rand(1,120) == 1) instance_create(x, y-16, oFireFrog);
-	                    else if (rand(1,30) == 1) instance_create(x, y-16, oFrog);
+	                    if (scrEnemyRand(60) == n) instance_create(x, y-16, oManTrap);
+	                    else if (scrEnemyRand(60) == 1) instance_create(x, y-16, oCaveman);
+	                    else if (scrEnemyRand(120) == 1) instance_create(x, y-16, oFireFrog);
+	                    else if (scrEnemyRand(30) == 1) instance_create(x, y-16, oFrog);
 	                }
-	                else if (rand(1,120) == 1) instance_create(x, y-16, oFireFrog);
-	                else if (rand(1,30) == 1) instance_create(x, y-16, oFrog);
+	                else if (scrEnemyRand(120) == 1) instance_create(x, y-16, oFireFrog);
+	                else if (scrEnemyRand(30) == 1) instance_create(x, y-16, oFrog);
 	            }
 	        }
         
@@ -321,14 +321,14 @@ function scrEntityGen() {
     
 	    with oVine
 	    {
-	        if (rand(1,15) == 1) instance_create(x, y, oMonkey);
+	        if (scrEnemyRand(15) == 1) instance_create(x, y, oMonkey);
 	    }
     
 	    with oWater
 	    {
 	        if (not collision_point(x, y, oSolid, 0, 0))
 	        {
-	            if (rand(1,30) == 1)
+	            if (scrEnemyRand(30) == 1)
 	            {
 	                if (global.cemetary) instance_create(x+4, y+4, oDeadFish);
 	                else instance_create(x+4, y+4, oPiranha);
@@ -352,11 +352,11 @@ function scrEntityGen() {
 	                not collision_point(x, y+16, oSolid, 0, 0) and not collision_point(x, y+32, oSolid, 0, 0) and
 	                not collision_point(x, y+16, oWater, 0, 0) and not collision_point(x, y+32, oWater, 0, 0))
 	            {
-	                if (global.darkLevel and rand(1,40) == 1) instance_create(x, y+16, oScarab);
+	                if (global.darkLevel and scrEnemyRand(40) == 1) instance_create(x, y+16, oScarab);
 	            }
 	            else if (y > 16 and y < 592 and not collision_point(x, y-16, oSolid, 0, 0) and not isInShop(x, y))
 	            {
-	                if (rand(1,n) == 1) instance_create(x, y-16, oUFO);
+	                if (scrEnemyRand(n) == 1) instance_create(x, y-16, oUFO);
 	            }
 	        }
         
@@ -367,8 +367,8 @@ function scrEntityGen() {
 	            point_distance(x, y, oEntrance.x, oEntrance.y) > 64 and
 	            not isInShop(x, y))
 	        {
-	            if (rand(1,10) == 1 and sprite_index = sDark and not collision_rectangle(x, y-64, x+15, y-1, oSolid, 0, 0) and distance_to_object(oExit) > 64) instance_create(x, y-16, oSpringTrap);
-	            else if (rand(1,20) == 1 and point_distance(x, y, oEntrance.x, oEntrance.y) > 64) instance_create(x, y-16, oYeti);
+	            if (scrTrapRand(10) == 1 and sprite_index = sDark and not collision_rectangle(x, y-64, x+15, y-1, oSolid, 0, 0) and distance_to_object(oExit) > 64) instance_create(x, y-16, oSpringTrap);
+	            else if (scrEnemyRand(20) == 1 and point_distance(x, y, oEntrance.x, oEntrance.y) > 64) instance_create(x, y-16, oYeti);
 	        }
         
 	        if (type != "Altar")
@@ -418,7 +418,7 @@ function scrEntityGen() {
 	                 not isInShop(x, y) and
 	                 x != 160 and x != 176 and x != 320 and x != 336 and x != 480 and x != 496)
 	        {
-	            if (rand(1,12) == 1 and point_distance(x, y, oEntrance.x, oEntrance.y) > 64)
+	            if (scrTrapRand(12) == 1 and point_distance(x, y, oEntrance.x, oEntrance.y) > 64)
 	            {
 	                // to keep the spear trap from plugging up lava passage
 	                if (collision_point(x-16, y-32, oSolid, 0, 0) and collision_point(x+16, y-32, oSolid, 0, 0) and
@@ -447,7 +447,7 @@ function scrEntityGen() {
 	                not collision_point(x, y+16, oSolid, 0, 0) and not collision_point(x, y+32, oSolid, 0, 0) and
 	                not collision_point(x, y+16, oWater, 0, 0) and not collision_point(x, y+32, oWater, 0, 0))
 	        {
-	            if (global.darkLevel and rand(1,40) == 1) instance_create(x, y+16, oScarab);
+	            if (global.darkLevel and scrEnemyRand(40) == 1) instance_create(x, y+16, oScarab);
 	        }
 
 	        if (scrGetRoomX(x) != global.startRoomX or scrGetRoomY(y-16) != global.startRoomY and
@@ -458,14 +458,14 @@ function scrEntityGen() {
 	                if (global.genTombLord and
 	                    not global.TombLord and
 	                    not collision_rectangle(x, y-32, x+32, y-1, oSolid, 0, 0) and
-	                    rand(1,40) == 1)
+	                    scrEnemyRand(40) == 1)
 	                {
 	                    instance_create(x, y-32, oTombLord);
 	                    global.TombLord = true;
 	                }
-	                else if (rand(1,40) == 1) instance_create(x, y-16, oCaveman);
-	                else if (rand(1,40) == 1) instance_create(x, y-16, oHawkman);
-	                else if (rand(1,60) == 1)
+	                else if (scrEnemyRand(40) == 1) instance_create(x, y-16, oCaveman);
+	                else if (scrEnemyRand(40) == 1) instance_create(x, y-16, oHawkman);
+	                else if (scrTrapRand(60) == 1)
 	                {
 	                    if (global.darkLevel) instance_create(x, y-16, oSmashTrapLit);
 	                    else instance_create(x, y-16, oSmashTrap);
@@ -502,7 +502,7 @@ function scrEntityGen() {
 	        {
 	            n = point_distance(x, y, oEntrance.x, oEntrance.y);
 	            if (not isInShop(x, y) and
-	                rand(1,3) == 1 and not
+	                scrTrapRand(3) == 1 and not
 	                (y == oEntrance.y and n < 144) and
 	                n > 48)
 	            {

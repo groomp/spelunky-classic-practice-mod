@@ -462,7 +462,7 @@ function scrRoomGen() {
 	        }
 	        else if (tile == "s")
 	        {
-	            if (rand(1,10) == 1) instance_create(xpos, ypos, oSnake);
+	            if (scrEnemyRand(10) == 1) instance_create(xpos, ypos, oSnake);
 	            else if (rand(1,2) == 1) instance_create(xpos, ypos, oBrick);
 	        }
 	        else if (tile == "S")

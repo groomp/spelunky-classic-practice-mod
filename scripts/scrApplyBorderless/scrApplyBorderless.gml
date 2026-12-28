@@ -51,7 +51,7 @@ function scrApplyBorderless() {
 		// too, same reasoning as scrApplyScreenScale() - otherwise this only
 		// affected the CURRENTLY active room and got silently discarded the
 		// next time a level was (re)generated
-		scrApplyRoomViews(320, 240);
+		scrApplyRoomViews();
 
 		if (view_enabled)
 		{
@@ -61,6 +61,19 @@ function scrApplyBorderless() {
 			view_set_yport(0, 0);
 			view_set_wport(0, 320);
 			view_set_hport(0, 240);
+
+			// debug: re-center on the player right after resizing the view -
+			// see scrApplyScreenScale's matching comment for why this can't
+			// be left to the object-follow deadzone to fix on its own.
+			// Deliberately NOT clamped to room_width/room_height - that's
+			// just the declared room canvas size, not the actual generated
+			// level's extent, so clamping to it pins the camera to a small
+			// corner far from the player instead of following them
+			if (instance_exists(oPlayer1))
+			{
+				__view_set(e__VW.XView, 0, oPlayer1.x - 160);
+				__view_set(e__VW.YView, 0, oPlayer1.y - 120);
+			}
 		}
 	}
 	else
@@ -68,7 +81,21 @@ function scrApplyBorderless() {
 		// debug: same reordering as above, mirrored - restore the normal
 		// windowed size first, then bring the border back last
 		scrApplyScreenScale();
-		display_set_gui_size(320 * global.screenScale, 240 * global.screenScale);
+
+		// debug: derive GUI size from the view scrApplyScreenScale() just
+		// set, not a hardcoded scale*320x240 - every OTHER place that sets
+		// GUI size in this project (oGame/Draw_64.gml, oScreen/Draw_64.gml,
+		// scrDrawGameOverlay) does it this way, since non-level rooms keep
+		// the view at native 320x240 (letterboxed) regardless of
+		// screenScale. Hardcoding scale*320x240 here mismatched that for
+		// non-level rooms (confirmed - GUI reported 960x720 at 3X while the
+		// view/port stayed a native 320x240, so anything positioned with
+		// GUI-based math rendered squeezed into that small native area
+		// instead of the full window)
+		if (view_enabled)
+		{
+			display_set_gui_size(__view_get(e__VW.WView, 0), __view_get(e__VW.HView, 0));
+		}
 
 		// debug: re-center - borderless pinned the window to (0,0) for the
 		// display-filling stretch above, so coming back from it needs to

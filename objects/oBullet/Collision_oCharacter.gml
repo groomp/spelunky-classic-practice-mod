@@ -1,4 +1,4 @@
-if (other.sprite_index != sPExit and other.sprite_index != sDamselExit and other.sprite_index != sTunnelExit)
+if (other.sprite_index != sPExit and other.sprite_index != sDamselExit and other.sprite_index != sTunnelExit and not global.godMode)
 {
     if (global.plife > 0)
     {

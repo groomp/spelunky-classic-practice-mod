@@ -345,8 +345,15 @@ if ((x > __view_get( e__VW.XView, 0 )-16 and x < __view_get( e__VW.XView, 0 ) + 
                         playSound(global.sndHit);
                     }
                 }
-                obj.xVel = xVel * 0.3;
-                
+                // debug: the UFO branch above instance_destroy()s itself
+                // (that's "obj", from inside the with(obj) block that just
+                // closed) instead of just taking damage like every other
+                // enemy type here - touching a property on it afterward
+                // crashed with "Unable to find any instance for object
+                // index" the moment a UFO actually died, since obj no
+                // longer exists by this point
+                if (instance_exists(obj)) obj.xVel = xVel * 0.3;
+
                 if (type == "Arrow" and sprite_index = sBombArrowRight)
                 {
                     instance_create(x, y, oExplosion);

@@ -1,5 +1,12 @@
 /// @description Draw the HUD
 
+// debug: force a second attempt at SAVE STATE/LOAD STATE's confirmation
+// text here too, same reasoning as the oDebugItemMenu force-draw just below -
+// oScreen's own Draw GUI dispatch isn't reliable enough on its own (confirmed:
+// the message sometimes just didn't appear even though the save/load itself
+// worked) - see scrDrawSaveConfirm() for the shared draw/timer logic
+scrDrawSaveConfirm();
+
 // debug: oScreen/Draw_64.gml's own black-rectangle cover for
 // global.olmecFixHidden has been confirmed (via a user-recorded video,
 // frame-matched against TEMPDEBUG4 state logs) to sometimes just not render

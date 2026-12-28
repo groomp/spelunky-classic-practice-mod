@@ -1,5 +1,10 @@
 /// @description NEW
 
+// debug: SAVE STATE's on-screen confirmation - also force-drawn from
+// oGame/Draw_64.gml now, see scrDrawSaveConfirm()'s own comment for why
+// relying on just this instance's Draw GUI wasn't actually reliable enough
+scrDrawSaveConfirm();
+
 //pSurf
 //darkSurf
 //screen
@@ -16,6 +21,16 @@ if (not variable_global_exists("hudFallbackLastRoom") or global.hudFallbackLastR
 {
     global.hudFallbackLastRoom = room;
     hudFallbackActive = false;
+
+    // debug: SPEED HACK (GAME SPEED mod setting) - room_speed is a per-room
+    // property that GameMaker resets to that room's own editor-configured
+    // value on EVERY room_goto (even back into the same reused room
+    // resource, which is how every level transition/retry/warp works here),
+    // silently undoing scrInit()'s one-time startup call. This "did the room
+    // just change" check already existed and fires reliably on every
+    // transition, so it doubles as the reapply hook instead of touching
+    // every room_goto call site in the project individually
+    scrApplyGameSpeed();
 }
 
 // debug: oDebugItemMenu no longer needs force-drawing here (or anywhere) -
@@ -82,19 +97,29 @@ else if (paused)
     var gw = display_get_gui_width();
     var gh = display_get_gui_height();
 
+    // debug: deliberately oversized, same fix as global.olmecFixHidden's
+    // own cover just above - display_get_gui_width()/height() can be stale
+    // for a frame right when it's being resized (toggling FULLSCREEN/
+    // BORDERLESS, or apparently just sometimes in plain windowed mode too),
+    // and drawing the cover at an EXACT (0,0)-(gw,gh) size could then
+    // undershoot the real screen for that one frame, leaving a sliver (or
+    // the whole thing) uncovered and showing the frozen level at full
+    // brightness instead of dimmed (confirmed - tiles visible behind the
+    // pause menu). A fixed, deliberately oversized rectangle can't be
+    // undersized by a stale GUI read.
     draw_set_alpha(0.75);
     draw_set_color(c_black);
-    draw_rectangle(0, 0, gw, gh, false);
+    draw_rectangle(-10000, -10000, 10000, 10000, false);
     draw_set_alpha(1);
 
-    // debug: settings replaces the normal pause info/controls text entirely
-    // while open (requested - previously it overlaid a small corner box on
-    // top of the full PAUSED/LEVEL/MONEY/TIME text, which read as cluttered).
-    // oDebugItemMenu's own Draw GUI draws its own centered "SETTINGS (P)"
-    // panel (including its own title and "P - BACK" hint) directly over this
-    // black overlay, so there's nothing left for oScreen itself to draw here
-    // in that case.
-    if (not oDebugItemMenu.settingsOpen)
+    // debug: either settings panel replaces the normal pause info/controls
+    // text entirely while open (requested - previously it overlaid a small
+    // corner box on top of the full PAUSED/LEVEL/MONEY/TIME text, which read
+    // as cluttered). oDebugItemMenu's own Draw GUI draws its own centered
+    // GAME SETTINGS/MOD SETTINGS panel (including its own title and "F1/F2 -
+    // BACK" hint) directly over this black overlay, so there's nothing left
+    // for oScreen itself to draw here in that case.
+    if (not oDebugItemMenu.gameSettingsOpen and not oDebugItemMenu.modSettingsOpen)
     {
         // debug: replicate vanilla Spelunky Classic's own pause screen
         // layout (oScreenLast/Draw_0.gml - an unused legacy object kept
@@ -170,9 +195,10 @@ else if (paused)
         else draw_text(gw/2, gh/2 + 24, "ESC-RETURN   BOMB-DIE   ROPE-QUIT");
 
         // debug: moved to the very bottom of the screen (its own row,
-        // separate from the resume/die/quit controls line above) and
-        // renamed to "Mod Settings" / F1, per request
-        draw_text(gw/2, gh - _lineH, "F1 - MOD SETTINGS");
+        // separate from the resume/die/quit controls line above) - split
+        // into two rows, F1 GAME SETTINGS / F2 MOD SETTINGS, per request
+        draw_text(gw/2, gh - _lineH*2, "F1 - GAME SETTINGS");
+        draw_text(gw/2, gh - _lineH, "F2 - MOD SETTINGS");
 
         draw_set_halign(fa_left);
     }

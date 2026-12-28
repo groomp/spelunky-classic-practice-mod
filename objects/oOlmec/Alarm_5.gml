@@ -8,7 +8,11 @@
 // olmecFixExitDelay keeps the cover up for a few more, now-normal-speed
 // frames first, so the black screen gets real wall-clock time to actually
 // be displayed before uncovering (same reasoning as the entry-side delay)
-if (room_speed != 30) room_speed = 30;
+// debug: restore to the GAME SPEED mod setting's configured rate, not a
+// hardcoded 30 - otherwise this would silently reset the speed hack back to
+// normal every time the Olmec fight's own internal fast-forward hands
+// control back (see scrApplyGameSpeed/scrSkipOlmecIntroNatural)
+scrApplyGameSpeed();
 global.olmecFixExitDelay = 5;
 
 __view_set( e__VW.HBorder, 0, 128 );

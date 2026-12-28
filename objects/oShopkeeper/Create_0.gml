@@ -43,6 +43,15 @@ shakeToggle = 1;
 welcomed = false;
 angered = false;
 
+// debug: HARD MODE - shopkeepers are "perma aggro": hostile and shooting
+// from the moment they spawn, instead of waiting to be provoked (stealing,
+// whipping, trapping) or for the player to wander close enough for
+// Step_0.gml's own PATROL/WALK proximity check to flip them to ATTACK.
+// Leaving angered itself at its normal default (false) means Step_0's
+// existing "first time entering ATTACK" logic still fires and frees up the
+// for-sale items, exactly like a naturally-provoked shopkeeper
+if (global.hardMode) status = ATTACK;
+
 hasGun = true;
 firing = 0;
 firingMax = 30;

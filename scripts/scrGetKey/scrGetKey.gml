@@ -31,6 +31,18 @@ function scrGetKey(argument0) {
 	    case vk_alt: { return "ALT" break; }
 	    case vk_space: { return "SPACE" break; }
 	    case vk_enter: { return "ENTER" break; }
+	    case vk_f1: { return "F1" break; }
+	    case vk_f2: { return "F2" break; }
+	    case vk_f3: { return "F3" break; }
+	    case vk_f4: { return "F4" break; }
+	    case vk_f5: { return "F5" break; }
+	    case vk_f6: { return "F6" break; }
+	    case vk_f7: { return "F7" break; }
+	    case vk_f8: { return "F8" break; }
+	    case vk_f9: { return "F9" break; }
+	    case vk_f10: { return "F10" break; }
+	    case vk_f11: { return "F11" break; }
+	    case vk_f12: { return "F12" break; }
 	    case ord("A"): { return "A" break; }
 	    case ord("B"): { return "B" break; }
 	    case ord("C"): { return "C" break; }

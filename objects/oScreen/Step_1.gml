@@ -47,16 +47,33 @@ else if (paused)
         instance_activate_all();
         audio_resume_all();
 
-        // debug: requested - ESC should back out of Settings and unpause in
-        // one press, not leave it sitting open for next time you pause
-        oDebugItemMenu.settingsOpen = false;
+        // debug: requested - ESC should back out of either Settings panel
+        // and unpause in one press, not leave it sitting open for next time
+        // you pause
+        oDebugItemMenu.gameSettingsOpen = false;
+        oDebugItemMenu.modSettingsOpen = false;
+
+        // debug: this used to leave rebindWaitingKey/Pad stuck at whatever
+        // they were if a rebind was pending when ESC closed the menu this
+        // way (as opposed to pressing F1/F2 again or clicking empty space,
+        // which already reset it) - oDebugItemMenu's KeyPress_1 (Any Key)
+        // event stays active through normal unpaused gameplay too, so a
+        // stuck rebindWaitingKey silently captured the next ordinary key
+        // the player pressed as a new hotkey binding (confirmed: this is
+        // why SAVE STATE/LOAD STATE could end up bound to a movement key
+        // and "fire by themselves" during normal play)
+        oDebugItemMenu.rebindWaitingKey = -1;
+        oDebugItemMenu.rebindWaitingPad = -1;
     }
     else if (checkBombPressed())
     {
         paused = false;
         instance_activate_all();
         audio_resume_all();
-        oDebugItemMenu.settingsOpen = false;
+        oDebugItemMenu.gameSettingsOpen = false;
+        oDebugItemMenu.modSettingsOpen = false;
+        oDebugItemMenu.rebindWaitingKey = -1;
+        oDebugItemMenu.rebindWaitingPad = -1;
         if (global.debugLockedLevel != 0)
         {
             // restart straight back to the locked level - != 0, not > 0,

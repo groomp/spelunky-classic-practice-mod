@@ -422,6 +422,60 @@ function scrUseItem() {
                     
 	                    holdItem = 0;
 	                }
+	                else if (global.allowDownTeleport)
+	                {
+	                    // debug: TELEPORT DOWN (mod setting) - holding DOWN
+	                    // without being able to duck means airborne/falling,
+	                    // which otherwise did nothing at all with the
+	                    // Teleporter (the ducking branch above only applies
+	                    // on solid ground). Other Spelunky games let the
+	                    // Teleporter send you straight down while falling -
+	                    // this mirrors that, searching further DOWN (not up,
+	                    // like every other direction below) to escape solid
+	                    // ground, since nudging up would defeat the point of
+	                    // going down
+	                    tx = x;
+	                    ty = y + (16*rand(4,8));
+	                    while (ty > room_height - 16) { ty -= 16; }
+
+	                    n = 0;
+	                    while (collision_rectangle(tx-4, ty-4, tx+4, ty+4, oSolid, 0, 0) and n < 3 and ty < room_height - 16)
+	                    {
+	                        ty += 16;
+	                        n += 1;
+	                    }
+	                    repeat(3)
+	                    {
+	                        instance_create(x-4+rand(0,8), y-4+rand(0,8), oFlareSpark);
+	                    }
+	                    x = tx;
+	                    y = ty;
+	                    with oBall
+	                    {
+	                        x = oPlayer1.x;
+	                        y = oPlayer1.y;
+	                    }
+	                    with oChain
+	                    {
+	                        x = oPlayer1.x;
+	                        y = oPlayer1.y;
+	                    }
+	                    obj = instance_place(x, y, oEnemy);
+	                    if (obj)
+	                    {
+	                        with obj
+	                        {
+	                            scrCreateBlood(oPlayer1.x, oPlayer1.y, 3);
+	                            hp -= 99;
+	                            instance_destroy();
+	                        }
+	                    }
+	                    playSound(global.sndTeleport);
+	                    with oPlayer1
+	                    {
+	                        state = 16;
+	                    }
+	                }
 	            }
 	            else
 	            {

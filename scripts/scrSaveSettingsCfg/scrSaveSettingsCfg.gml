@@ -25,5 +25,12 @@ function scrSaveSettingsCfg() {
 	file_text_write_string(file, string(global.soundVol));
 	file_text_writeln(file);
 	file_text_write_string(file, global.borderless ? "1" : "0");
+	file_text_writeln(file);
+	// debug: infiniteMattock/godMode/allowDownTeleport/gameSpeedMult/
+	// hardMode are intentionally NOT written here any more - see scrInit()'s
+	// own comment on why those reset to OFF every launch instead of persisting
+	file_text_write_string(file, string(global.keySaveStateVal));
+	file_text_writeln(file);
+	file_text_write_string(file, string(global.keyLoadStateVal));
 	file_text_close(file);
 }

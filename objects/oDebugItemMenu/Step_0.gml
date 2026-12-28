@@ -1,5 +1,20 @@
 // debug: handle clicks on the item-spawn dropdown
 
+// debug: BORDERLESS coming off of real exclusive FULLSCREEN can't call
+// scrApplyBorderless() in the same frame as window_set_fullscreen(false) -
+// GameMaker's own fullscreen-exit handling resets the window's geometry
+// back to its pre-fullscreen size on a DEFERRED, later frame, which then
+// stomps whatever scrApplyBorderless() just resized the window to,
+// leaving a "windowed borderless" (border hidden, window stuck small)
+// instead of filling the display like it's supposed to (confirmed).
+// Waiting one frame lets that deferred reset happen FIRST, so
+// scrApplyBorderless() runs last and actually sticks.
+if (borderlessApplyDelay >= 0)
+{
+    if (borderlessApplyDelay == 0) scrApplyBorderless();
+    borderlessApplyDelay -= 1;
+}
+
 var mx = device_mouse_x_to_gui(0);
 var my = device_mouse_y_to_gui(0);
 
@@ -27,7 +42,7 @@ var maxScroll = max(0, n - visibleRows);
 var shown = min(n, visibleRows);
 warpMenuY = menuY + headerH + (open ? shown*itemH : 0) + 4;
 
-if (not settingsOpen)
+if (not gameSettingsOpen and not modSettingsOpen)
 {
     overHeader = (mx >= menuX and mx <= menuX + (open ? itemW : itemHeaderW) and my >= menuY and my <= menuY + headerH);
     hoverHeader = overHeader;
@@ -37,26 +52,28 @@ if (not settingsOpen)
     hoverWarpHeader = overWarpHeader;
 }
 
-// MOD SETTINGS panel - centered on screen, opened/closed with F1 (oScreen/
-// KeyPress_112.gml) instead of a clickable header. KEYBOARD/GAMEPAD are two
-// collapsible buttons side by side, mutually exclusive (opening one closes
-// the other) - showing both full rebind lists at once doesn't fit in this
-// game's 320x240 GUI space.
+// GAME SETTINGS (F1) / MOD SETTINGS (F2) panel - centered on screen, mutually
+// exclusive, opened/closed with F1/F2 (oScreen/KeyPress_112.gml,
+// KeyPress_113.gml) instead of a clickable header. KEYBOARD/GAMEPAD (GAME
+// SETTINGS only) are two collapsible buttons side by side, mutually
+// exclusive (opening one closes the other) - showing both full rebind lists
+// at once doesn't fit in this game's 320x240 GUI space.
 var gw = display_get_gui_width();
 var gh = display_get_gui_height();
 var settingsHalfW = settingsItemW / 2;
+var fixedRowCount = gameSettingsOpen ? gameSettingsFixedRowCount : modSettingsFixedRowCount;
 
-var activeList = keyboardOpen ? keyCatalog : (gamepadOpen ? joyCatalog : -1);
-var listRowsFit = max(1, floor((gh - (headerH*3 + settingsFixedRowCount*itemH + itemH + 8)) / itemH));
+var activeList = (gameSettingsOpen and keyboardOpen) ? keyCatalog : ((gameSettingsOpen and gamepadOpen) ? joyCatalog : -1);
+var listRowsFit = max(1, floor((gh - (headerH*3 + fixedRowCount*itemH + itemH + 8)) / itemH));
 var listShown = (activeList == -1) ? 0 : min(array_length(activeList), min(settingsVisibleRows, listRowsFit));
 var settingsMaxScroll = (activeList == -1) ? 0 : max(0, array_length(activeList) - listShown);
 
-var settingsPanelH = headerH + settingsFixedRowCount*itemH + itemH + headerH + listShown*itemH + itemH;
+var settingsPanelH = headerH + fixedRowCount*itemH + itemH + (gameSettingsOpen ? (headerH + listShown*itemH) : 0) + itemH;
 var settingsMenuX = (gw - settingsItemW) / 2;
 var settingsMenuY = (gh - settingsPanelH) / 2;
 // debug: the "KEYBINDINGS" label sits in its own row directly above the
 // KEYBOARD/GAMEPAD buttons, not clickable itself
-var settingsLabelY = settingsMenuY + headerH + settingsFixedRowCount*itemH;
+var settingsLabelY = settingsMenuY + headerH + fixedRowCount*itemH;
 var settingsBtnY = settingsLabelY + itemH;
 var settingsListY = settingsBtnY + headerH;
 
@@ -64,7 +81,7 @@ settingsHoverRow = -1;
 settingsHoverKeyboardBtn = false;
 settingsHoverGamepadBtn = false;
 settingsHoverListRow = -1;
-if (settingsOpen)
+if (gameSettingsOpen or modSettingsOpen)
 {
     if (activeList != -1)
     {
@@ -72,7 +89,7 @@ if (settingsOpen)
         if (mouse_wheel_down()) settingsScrollOffset = min(settingsMaxScroll, settingsScrollOffset + 1);
     }
 
-    for (var srow = 0; srow < settingsFixedRowCount; srow += 1)
+    for (var srow = 0; srow < fixedRowCount; srow += 1)
     {
         var srowY = settingsMenuY + headerH + srow*itemH;
         if (mx >= settingsMenuX and mx < settingsMenuX + settingsItemW and my >= srowY and my < srowY + itemH)
@@ -81,23 +98,26 @@ if (settingsOpen)
         }
     }
 
-    if (mx >= settingsMenuX and mx < settingsMenuX + settingsHalfW and my >= settingsBtnY and my < settingsBtnY + headerH)
+    if (gameSettingsOpen)
     {
-        settingsHoverKeyboardBtn = true;
-    }
-    else if (mx >= settingsMenuX + settingsHalfW and mx < settingsMenuX + settingsItemW and my >= settingsBtnY and my < settingsBtnY + headerH)
-    {
-        settingsHoverGamepadBtn = true;
-    }
-
-    if (activeList != -1)
-    {
-        for (var lrow = 0; lrow < listShown; lrow += 1)
+        if (mx >= settingsMenuX and mx < settingsMenuX + settingsHalfW and my >= settingsBtnY and my < settingsBtnY + headerH)
         {
-            var lrowY = settingsListY + lrow*itemH;
-            if (mx >= settingsMenuX and mx < settingsMenuX + settingsItemW and my >= lrowY and my < lrowY + itemH)
+            settingsHoverKeyboardBtn = true;
+        }
+        else if (mx >= settingsMenuX + settingsHalfW and mx < settingsMenuX + settingsItemW and my >= settingsBtnY and my < settingsBtnY + headerH)
+        {
+            settingsHoverGamepadBtn = true;
+        }
+
+        if (activeList != -1)
+        {
+            for (var lrow = 0; lrow < listShown; lrow += 1)
             {
-                settingsHoverListRow = settingsScrollOffset + lrow;
+                var lrowY = settingsListY + lrow*itemH;
+                if (mx >= settingsMenuX and mx < settingsMenuX + settingsItemW and my >= lrowY and my < lrowY + itemH)
+                {
+                    settingsHoverListRow = settingsScrollOffset + lrow;
+                }
             }
         }
     }
@@ -116,7 +136,7 @@ var warpMaxScroll = max(0, warpTotalRows - warpShown);
 hoverIndex = -1;
 hoverRemove = -1;
 hoverLock = -1;
-if (open and not settingsOpen)
+if (open and not gameSettingsOpen and not modSettingsOpen)
 {
     if (mouse_wheel_up()) scrollOffset = max(0, scrollOffset - 1);
     if (mouse_wheel_down()) scrollOffset = min(maxScroll, scrollOffset + 1);
@@ -138,7 +158,7 @@ if (open and not settingsOpen)
 
 warpHoverIndex = -1;
 warpHoverLock = -1;
-if (warpOpen and not settingsOpen)
+if (warpOpen and not gameSettingsOpen and not modSettingsOpen)
 {
     if (mouse_wheel_up()) warpScrollOffset = max(0, warpScrollOffset - 1);
     if (mouse_wheel_down()) warpScrollOffset = min(warpMaxScroll, warpScrollOffset + 1);
@@ -235,7 +255,8 @@ if (leftClick)
         {
             scrollOffset = 0;
             warpOpen = false;
-            settingsOpen = false;
+            gameSettingsOpen = false;
+            modSettingsOpen = false;
             rebindWaitingKey = -1;
             rebindWaitingPad = -1;
         }
@@ -247,12 +268,13 @@ if (leftClick)
         {
             warpScrollOffset = 0;
             open = false;
-            settingsOpen = false;
+            gameSettingsOpen = false;
+            modSettingsOpen = false;
             rebindWaitingKey = -1;
             rebindWaitingPad = -1;
         }
     }
-    else if (settingsOpen and settingsHoverRow == settingsRowFullscreen)
+    else if (gameSettingsOpen and settingsHoverRow == gameRowFullscreen)
     {
         // FULLSCREEN toggle - mutually exclusive with BORDERLESS (both cover
         // the whole screen, just through different APIs; see
@@ -286,7 +308,7 @@ if (leftClick)
             // level attempt), discarding a live-only view/port change the
             // moment a new level loads (confirmed - see
             // scrApplyRoomViews's own comment for the full story)
-            scrApplyRoomViews(320, 240);
+            scrApplyRoomViews();
 
             if (view_enabled)
             {
@@ -299,6 +321,16 @@ if (leftClick)
                 __view_set(e__VW.HView, 0, 240);
                 view_set_wport(0, 320);
                 view_set_hport(0, 240);
+
+                // debug: re-center on the player right after resizing the
+                // view - see scrApplyScreenScale's matching comment for why
+                // this can't be left to the object-follow deadzone to fix
+                // on its own
+                if (instance_exists(oPlayer1))
+                {
+                    __view_set(e__VW.XView, 0, oPlayer1.x - 160);
+                    __view_set(e__VW.YView, 0, oPlayer1.y - 120);
+                }
             }
         }
         else
@@ -307,7 +339,7 @@ if (leftClick)
         }
         scrSaveSettingsCfg();
     }
-    else if (settingsOpen and settingsHoverRow == settingsRowBorderless)
+    else if (gameSettingsOpen and settingsHoverRow == gameRowBorderless)
     {
         // BORDERLESS FULLSCREEN toggle - its own "fullscreen windowed" mode
         // (see scrApplyBorderless), not just hiding the title bar on the
@@ -325,11 +357,20 @@ if (leftClick)
             // leaving the window stuck small instead of filling the display
             global.fullscreen = false;
             window_set_fullscreen(false);
+
+            // debug: defer the actual scrApplyBorderless() apply by a
+            // frame instead of calling it right here - see this event's own
+            // top-of-Step comment for why (confirmed this exact race was
+            // real, not just a hypothetical risk)
+            borderlessApplyDelay = 1;
         }
-        scrApplyBorderless();
+        else
+        {
+            scrApplyBorderless();
+        }
         scrSaveSettingsCfg();
     }
-    else if (settingsOpen and settingsHoverRow == settingsRowScale)
+    else if (gameSettingsOpen and settingsHoverRow == gameRowScale)
     {
         // WINDOW SIZE - 1X/2X/3X/4X, same left/right split as the volume
         // rows. Only meaningful in windowed mode, but harmless to change
@@ -338,7 +379,7 @@ if (leftClick)
         scrApplyScreenScale();
         scrSaveSettingsCfg();
     }
-    else if (settingsOpen and settingsHoverRow == settingsRowMusicVol)
+    else if (gameSettingsOpen and settingsHoverRow == gameRowMusicVol)
     {
         // MUSIC VOL - left half of the row decreases, right half increases.
         // scrApplySoundVolumes() actually re-applies it to the loaded sound
@@ -348,14 +389,101 @@ if (leftClick)
         scrApplySoundVolumes();
         scrSaveSettingsCfg();
     }
-    else if (settingsOpen and settingsHoverRow == settingsRowSoundVol)
+    else if (gameSettingsOpen and settingsHoverRow == gameRowSoundVol)
     {
         // SOUND VOL - same left/right split as MUSIC VOL
         global.soundVol = clamp(global.soundVol + (mx < settingsMenuX + settingsItemW/2 ? -1 : 1), 0, 17);
         scrApplySoundVolumes();
         scrSaveSettingsCfg();
     }
-    else if (settingsOpen and settingsHoverKeyboardBtn)
+    else if (modSettingsOpen and settingsHoverRow == modRowInfiniteMattock)
+    {
+        // INFINITE MATTOCK - stops oMattockHit's 1-in-20 break roll (see its
+        // Other_7.gml) from ever destroying the mattock, same idea as the
+        // existing global.isTunnelMan exception it already checks there
+        global.infiniteMattock = not global.infiniteMattock;
+        scrSaveSettingsCfg();
+    }
+    else if (modSettingsOpen and settingsHoverRow == modRowGodMode)
+    {
+        // GOD MODE - blocks all damage/crush/death hazards in oPlayer1's own
+        // Step_0.gml (lava, falling off the bottom, long-drop fall damage,
+        // crush, arrows, rocks, lasers, psychic waves, explosions, spears,
+        // smash/ceiling traps, spikes - each individually guarded there with
+        // "and not global.godMode"), plus keeps oPlayer1's existing
+        // hit-invincibility counter topped up every step so every enemy's
+        // own Collision_oCharacter event (which already gates its damage on
+        // "other.invincible == 0") never lands a hit either
+        global.godMode = not global.godMode;
+        scrSaveSettingsCfg();
+    }
+    else if (modSettingsOpen and settingsHoverRow == modRowTeleportDown)
+    {
+        // TELEPORT DOWN - lets the Teleporter item teleport straight down
+        // while falling (held DOWN, airborne) instead of doing nothing - see
+        // scrUseItem.gml's Teleporter branch
+        global.allowDownTeleport = not global.allowDownTeleport;
+        scrSaveSettingsCfg();
+    }
+    else if (modSettingsOpen and settingsHoverRow == modRowSpeedHack)
+    {
+        // GAME SPEED - multiplies the room's base step rate (scrApplyGameSpeed),
+        // same left/right split as the volume rows. 0.5X-3X in 0.5 steps.
+        global.gameSpeedMult = clamp(global.gameSpeedMult + (mx < settingsMenuX + settingsItemW/2 ? -0.5 : 0.5), 0.5, 3);
+        scrApplyGameSpeed();
+        scrSaveSettingsCfg();
+    }
+    else if (modSettingsOpen and settingsHoverRow == modRowHardMode)
+    {
+        // HARD MODE - multiplies enemy spawn counts (scrEnemyRand) and
+        // perma-aggros shopkeepers (oShopkeeper/Create_0.gml handles this
+        // for anything spawned from now on; retroactively flip anyone
+        // already standing in the room too)
+        global.hardMode = not global.hardMode;
+        if (global.hardMode)
+        {
+            with (oShopkeeper) status = ATTACK;
+        }
+        scrSaveSettingsCfg();
+    }
+    else if (modSettingsOpen and settingsHoverRow == modRowSaveState)
+    {
+        // left side of the row = SAVE STATE itself, right side (where the
+        // hotkey is drawn, same left/right split as the SPEED HACK row) =
+        // rebind that hotkey instead, so both live on one row
+        if (mx < settingsMenuX + settingsItemW - 48)
+        {
+            if (instance_exists(oPlayer1)) scrSaveState();
+        }
+        else rebindWaitingKey = -2; // -2: rebinding keySaveStateVal (see KeyPress_1.gml)
+    }
+    else if (modSettingsOpen and settingsHoverRow == modRowLoadState)
+    {
+        if (mx < settingsMenuX + settingsItemW - 48)
+        {
+            scrLoadState(); // shows its own red error text when it can't
+        }
+        else rebindWaitingKey = -3; // -3: rebinding keyLoadStateVal (see KeyPress_1.gml)
+    }
+    else if (modSettingsOpen and settingsHoverRow == modRowOlmecNoSpawn)
+    {
+        // OLMEC STOMP SPAWNS - toggles the 50/50 roll in oOlmec/Step_0.gml's
+        // SLAM status (rand(1,2)==1 -> IDLE, else -> CREATE, which spawns the
+        // yellow psychic balls/enemies) down to a flat 0% (always IDLE)
+        global.olmecNoSpawn = not global.olmecNoSpawn;
+        scrSaveSettingsCfg();
+    }
+    else if (modSettingsOpen and settingsHoverRow == modRowShowGameOver)
+    {
+        // SHOW GAME OVER - ON (default, vanilla behavior) plays out the
+        // normal game-over screen on death, same as unmodded Spelunky. OFF
+        // skips it and instantly restarts instead (oGame/Step_0.gml) -
+        // back into the pinned WARP level if one's locked, otherwise a
+        // fresh regeneration of whatever world-level you just died on
+        global.showGameOver = not global.showGameOver;
+        scrSaveSettingsCfg();
+    }
+    else if (gameSettingsOpen and settingsHoverKeyboardBtn)
     {
         keyboardOpen = not keyboardOpen;
         gamepadOpen = false;
@@ -363,7 +491,7 @@ if (leftClick)
         rebindWaitingKey = -1;
         rebindWaitingPad = -1;
     }
-    else if (settingsOpen and settingsHoverGamepadBtn)
+    else if (gameSettingsOpen and settingsHoverGamepadBtn)
     {
         gamepadOpen = not gamepadOpen;
         keyboardOpen = false;
@@ -371,7 +499,7 @@ if (leftClick)
         rebindWaitingKey = -1;
         rebindWaitingPad = -1;
     }
-    else if (settingsOpen and keyboardOpen and settingsHoverListRow > -1)
+    else if (gameSettingsOpen and keyboardOpen and settingsHoverListRow > -1)
     {
         // key rebind row - the actual capture happens in KeyPress_1 (Any
         // Key), since that's the only event that reliably tells us which
@@ -380,7 +508,7 @@ if (leftClick)
         rebindWaitingPad = -1;
         rebindWaitingKey = settingsHoverListRow;
     }
-    else if (settingsOpen and gamepadOpen and settingsHoverListRow > -1)
+    else if (gameSettingsOpen and gamepadOpen and settingsHoverListRow > -1)
     {
         // gamepad rebind row - captured in Step via scrCheckAnyGamepadButton(),
         // since there's no "any gamepad button" event to hook like KeyPress_1
@@ -458,9 +586,13 @@ if (leftClick)
     {
         warpOpen = false;
     }
-    else if (settingsOpen)
+    else if (gameSettingsOpen or modSettingsOpen)
     {
-        settingsOpen = false;
+        // debug: clicking empty space inside either panel closes whichever
+        // one is open - same "click anywhere else to close" behavior both
+        // had before the split
+        gameSettingsOpen = false;
+        modSettingsOpen = false;
         rebindWaitingKey = -1;
         rebindWaitingPad = -1;
     }

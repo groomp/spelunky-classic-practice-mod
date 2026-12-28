@@ -67,7 +67,25 @@ function scrDebugWarpToLevel(n) {
     // defaults off during the splash sequence) - the room_goto below wipes
     // out oTitle (and its pending alarm) before that ever fires, leaving
     // oScreen (persistent) stuck with canPause=false for the rest of the run
-    if (instance_exists(oScreen)) oScreen.canPause = true;
+    if (instance_exists(oScreen))
+    {
+        oScreen.canPause = true;
+
+        // debug: this can also be triggered from the corner WARP dropdown
+        // (oDebugItemMenu/Step_0.gml), which is reachable even while the
+        // pause screen is up without going through either F1/F2 sub-panel -
+        // unlike the dedicated BOMB-restart path in oScreen/Step_1.gml,
+        // that click handler never resets paused/reactivates instances
+        // first. Left stuck true, every hotkey gated on "not paused"
+        // (SAVE STATE/LOAD STATE's F8/F9) silently stopped working in the
+        // freshly-warped level until the player happened to press the
+        // pause key again (which actually just unstuck this flag, read as
+        // "pause" by muscle memory even though the engine saw it as the
+        // unpause branch). Always land in a definitely-unpaused, fully
+        // active state after a warp, regardless of which caller triggered it
+        oScreen.paused = false;
+        instance_activate_all();
+    }
     if (n == 16) room_goto(rOlmec);
     else room_goto(rLevel);
 }

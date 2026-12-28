@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scrApplyGameSpeed",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scrApplyGameSpeed",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
