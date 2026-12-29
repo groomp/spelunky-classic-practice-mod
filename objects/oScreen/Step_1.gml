@@ -1,5 +1,45 @@
 /// @description pause toggle
 
+// debug: ALT+ENTER - GameMaker's own built-in handling
+// (option_windows_allow_fullscreen_switching) already does the actual
+// window_set_fullscreen() switch natively and correctly (confirmed working
+// perfectly before any of this - reimplementing it manually in GML, with
+// our own window_set_size/position/view/port calls on top, only broke it).
+// This does NOT touch the window at all - just mirrors the resulting state
+// into global.fullscreen/global.borderless so the Mod Settings FULLSCREEN
+// checkbox reflects reality afterward, since the engine's own toggle has no
+// way to tell the game it happened otherwise
+if (keyboard_check(vk_alt) and keyboard_check_pressed(vk_enter))
+{
+    if (global.borderless)
+    {
+        // debug: BORDERLESS was already on - the engine's native handling
+        // just switched real exclusive fullscreen ON TOP of that (same
+        // combo that was glitchy the other way around: BORDERLESS clicked
+        // after an ALT+ENTER fullscreen). Instead of stacking the two,
+        // immediately undo the native switch and drop BOTH back to plain
+        // windowed, same as toggling BORDERLESS off from the menu would
+        window_set_fullscreen(false);
+        global.fullscreen = false;
+        global.borderless = false;
+
+        // debug: NOT scrApplyScreenScale() directly - that only resizes/
+        // repositions the window, it never calls window_set_showborder(true)
+        // to bring the border back (BORDERLESS hid it, nothing else restores
+        // it). scrApplyBorderless(), with global.borderless already false
+        // here, takes its own "restore windowed" branch which does both
+        // (confirmed: calling scrApplyScreenScale() directly left the window
+        // still borderless, just resized - a "borderless windowed" look
+        // instead of a normal bordered window)
+        scrApplyBorderless();
+    }
+    else
+    {
+        global.fullscreen = not global.fullscreen;
+    }
+    scrSaveSettingsCfg();
+}
+
 // debug: pausing is also allowed in the hub (rTitle), the scores section
 // (rHighscores), and the Sun/Moon/Stars challenge rooms, not just real
 // levels

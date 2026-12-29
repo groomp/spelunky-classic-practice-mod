@@ -276,68 +276,9 @@ if (leftClick)
     }
     else if (gameSettingsOpen and settingsHoverRow == gameRowFullscreen)
     {
-        // FULLSCREEN toggle - mutually exclusive with BORDERLESS (both cover
-        // the whole screen, just through different APIs; see
-        // scrApplyBorderless's own comment). Only re-run scrApplyBorderless()
-        // when turning fullscreen OFF, to restore the normal windowed size -
-        // calling it while turning fullscreen ON manually resized/
-        // repositioned a window GameMaker had just put into real exclusive
-        // fullscreen, stacking a stray extra zoom on top of its own native
-        // fullscreen scaling.
-        global.fullscreen = not global.fullscreen;
-        if (global.fullscreen) global.borderless = false;
-        window_set_fullscreen(global.fullscreen);
-        if (global.fullscreen)
-        {
-            // debug: WINDOW SIZE should only ever affect windowed mode, not
-            // fullscreen - but scrApplyScreenScale() leaves whatever it last
-            // set (e.g. 640x480 at 2X) sitting on the view/port, and
-            // entering fullscreen doesn't clear that on its own. GameMaker's
-            // native fullscreen scaling then stretches THAT leftover size to
-            // fill the display instead of a clean 320x240, compounding into
-            // a double zoom - confirmed: WINDOW SIZE 1X->FULLSCREEN looked
-            // right, 2X->FULLSCREEN looked doubly zoomed, for exactly this
-            // reason. Resetting to a clean 320x240 base here first means
-            // fullscreen always looks the same regardless of whatever
-            // WINDOW SIZE was set to beforehand.
-            //
-            // debug: ALSO keeps every OTHER room's own stored camera config
-            // in sync, not just the currently active one - level rooms
-            // rebuild their camera from scratch from their OWN stored
-            // room_set_view config every time they're re-entered (every
-            // level attempt), discarding a live-only view/port change the
-            // moment a new level loads (confirmed - see
-            // scrApplyRoomViews's own comment for the full story)
-            scrApplyRoomViews();
-
-            if (view_enabled)
-            {
-                // debug: view_set_wview()/view_set_hview() aren't real
-                // functions in this project's GameMaker version - view size
-                // is a camera property here, set through __view_set (see
-                // __view_set_internal.gml), not a direct view_set_* call
-                // like wport/hport are
-                __view_set(e__VW.WView, 0, 320);
-                __view_set(e__VW.HView, 0, 240);
-                view_set_wport(0, 320);
-                view_set_hport(0, 240);
-
-                // debug: re-center on the player right after resizing the
-                // view - see scrApplyScreenScale's matching comment for why
-                // this can't be left to the object-follow deadzone to fix
-                // on its own
-                if (instance_exists(oPlayer1))
-                {
-                    __view_set(e__VW.XView, 0, oPlayer1.x - 160);
-                    __view_set(e__VW.YView, 0, oPlayer1.y - 120);
-                }
-            }
-        }
-        else
-        {
-            scrApplyBorderless();
-        }
-        scrSaveSettingsCfg();
+        // debug: see scrToggleFullscreen's own comment - factored out so
+        // ALT+ENTER (oScreen/Step_1.gml) can trigger the identical toggle
+        scrToggleFullscreen();
     }
     else if (gameSettingsOpen and settingsHoverRow == gameRowBorderless)
     {

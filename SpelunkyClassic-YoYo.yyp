@@ -788,6 +788,7 @@
     {"id":{"name":"scrSkipOlmecIntroNatural","path":"scripts/scrSkipOlmecIntroNatural/scrSkipOlmecIntroNatural.yy",},},
     {"id":{"name":"scrStealItem","path":"scripts/scrStealItem/scrStealItem.yy",},},
     {"id":{"name":"scrTestLevel","path":"scripts/scrTestLevel/scrTestLevel.yy",},},
+    {"id":{"name":"scrToggleFullscreen","path":"scripts/scrToggleFullscreen/scrToggleFullscreen.yy",},},
     {"id":{"name":"scrTrapRand","path":"scripts/scrTrapRand/scrTrapRand.yy",},},
     {"id":{"name":"scrTreasureGen","path":"scripts/scrTreasureGen/scrTreasureGen.yy",},},
     {"id":{"name":"scrUpdateHighscores","path":"scripts/scrUpdateHighscores/scrUpdateHighscores.yy",},},
