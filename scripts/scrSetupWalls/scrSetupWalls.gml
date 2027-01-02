@@ -24,6 +24,19 @@ function scrSetupWalls(argument0) {
 
 	with oBrick
 	{
+	    // debug: RANDOMIZER mod (global.modRandomizer) - this whole function
+	    // runs AFTER every wall's own Create event (scrInitLevel.gml calls
+	    // it near the end of level generation), re-stamping sprite_index
+	    // back to this area's own hardcoded "cave edge" look (sCaveUp/
+	    // sBrickDown/etc) for every tile that borders open space - the
+	    // overwhelming majority of tiles a player actually sees. That
+	    // stomped the reskin oBrick/Create_0.gml just applied, which was
+	    // the real reason most tiles still looked like the native area
+	    // even with Randomizer on. Skip it here and in every other solid
+	    // type's own `with` block below (oLush/oDark/oIce/oTemple) -
+	    // oTempleFake is untouched since it was never part of the reskin
+	    // to begin with
+	    if (global.modRandomizer) continue;
 	    up = false;
 	    down = false;
 	    left = false;
@@ -72,6 +85,8 @@ function scrSetupWalls(argument0) {
 
 	with oLush
 	{
+	    // debug: RANDOMIZER mod - see the oBrick block above
+	    if (global.modRandomizer) continue;
 	    up = false;
 	    down = false;
 	    left = false;
@@ -111,6 +126,8 @@ function scrSetupWalls(argument0) {
 
 	with oDark
 	{
+	    // debug: RANDOMIZER mod - see the oBrick block above
+	    if (global.modRandomizer) continue;
 	    up = false;
 	    down = false;
 	    left = false;
@@ -155,6 +172,11 @@ function scrSetupWalls(argument0) {
 
 	with oIce
 	{
+	    // debug: unlike oBrick/oLush/oTemple/oDark (which skip this block
+	    // entirely under RANDOMIZER to protect their own reskinned sprite
+	    // - see the oBrick block above), oIce no longer reskins at all
+	    // (see its own Create_0.gml), so there's nothing here to protect -
+	    // runs unconditionally, same as vanilla, RANDOMIZER on or off
 	    up = false;
 	    down = false;
 	    left = false;
@@ -200,6 +222,10 @@ function scrSetupWalls(argument0) {
 
 	with oTemple
 	{
+	    // debug: RANDOMIZER mod - see the oBrick block above. oTempleFake
+	    // (the next `with` block below) is untouched - it was never part
+	    // of the cosmetic reskin to begin with
+	    if (global.modRandomizer) continue;
 	    up = false;
 	    down = false;
 	    left = false;

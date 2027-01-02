@@ -52,6 +52,7 @@ firing = 0;
 firingMax = 20;
 firingPistolMax = 20;
 firingShotgunMax = 40;
+firingMachineGunMax = 5; // debug: MACHINE GUN - same shot as the Pistol, much higher rate of fire
 bowArmed = false;
 bowStrength = 0;
 jetpackFuel = 0;

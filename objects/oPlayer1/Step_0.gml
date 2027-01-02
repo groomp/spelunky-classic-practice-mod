@@ -19,6 +19,18 @@ if (global.rope > 99) global.rope = 99;
 // all, so those are separately guarded at their own sites below.
 if (global.godMode and not dead) invincible = 2;
 
+// debug: INFINITE SUPPLIES mod (Mod Settings) - re-locks plife/bombs/rope to
+// 99 every frame regardless of damage taken or items used, same "keep
+// reasserting it" approach as GOD MODE's invincible=2 above, rather than
+// just setting it once on toggle (which damage/use would immediately start
+// eating away at again)
+if (global.infiniteSupplies and not dead)
+{
+    global.plife = 99;
+    global.bombs = 99;
+    global.rope = 99;
+}
+
 if (global.hasCape and not instance_exists(oCape)) instance_create(x, y, oCape);
 
 if (instance_exists(oCape))
@@ -963,6 +975,13 @@ if ((checkAttackPressed() or checkStartPressed()) and dead)
             if (isRoom("rSun")) global.scoresStart = 1;
             if (isRoom("rMoon")) global.scoresStart = 2;
             if (isRoom("rStars")) global.scoresStart = 3;
+            // debug: this is the FIRST stop after an ordinary death (full
+            // game-over screen, then continue) - the hub already got fixed
+            // to reapply locked items (see the xTITLE exit handler in
+            // oPlayer1/Other_7.gml), but this earlier landing spot never
+            // set the flag at all, so the scores room itself still showed
+            // up without them
+            global.debugReapplyLocks = true;
             room_goto(rHighscores);
         }
     }
@@ -1246,7 +1265,19 @@ else if (holdItem == 0)
                     global.arrows += 6;
                 }
                 
-                if (holdItem.type == "Gold Idol" and holdItem.trigger and not isRoom("rLoadLevel"))
+                // debug: RANDOMIZER mod - was holdItem.type == "Gold Idol"
+                // and holdItem.trigger together, but a randomizer-replaced
+                // idol (scrInitLevel.gml's instance_change() swap) ends up
+                // with whatever TYPE string the new object sets (e.g.
+                // "Jetpack"), so that check alone would never fire for it.
+                // holdItem.trigger (oItem's own shared baseline, "for
+                // idols") is already the real signal this block cares
+                // about - a vanilla Gold Idol sets it true itself, and the
+                // swap now explicitly re-sets it true on its replacement
+                // too (see that swap's own comment), so checking trigger
+                // alone covers both without weakening the vanilla case at
+                // all
+                if (holdItem.trigger and not isRoom("rLoadLevel"))
                 {
                     global.idolsGrabbed += 1;
                     if (global.levelType == 0)
@@ -1337,8 +1368,26 @@ else if (holdItem == 0)
         }
     }
 }
-else if (kAttackPressed)
+else if (kAttackPressed or (kAttack and holdItem and holdItem.type == "Machine Gun" and not kDown))
 {
+    // debug: MACHINE GUN - per request, a held action instead of having to
+    // press attack for every shot like every other item here. scrUseItem()
+    // still only actually fires once its own "firing" cooldown
+    // (firingMachineGunMax) has elapsed, so calling it every step while the
+    // button's held just lets it auto-repeat at that rate instead of
+    // needing a fresh kAttackPressed edge each time
+    //
+    // the "and not kDown" here was added after the fact: scrUseItem()'s
+    // Machine Gun block treats kDown (duck) + attack as "drop it like a
+    // thrown rock" (same as every other weapon), but that check only looks
+    // at kDown, not whether attack was freshly pressed. Without this guard,
+    // simply ducking while already holding the trigger down (not a fresh
+    // press) called scrUseItem() every frame and immediately threw the gun
+    // - and since attack was still held, not freshly pressed, picking it
+    // back up (which needs kAttackPressed, an edge) couldn't trigger until
+    // the player let go of attack, making it look "impossible" to pick back
+    // up. A genuine fresh press while ducking still goes through
+    // kAttackPressed above, so duck+press-to-throw still works like normal
     if (holdItem)
     {
         scrUseItem();
@@ -1900,6 +1949,10 @@ if (isLevel() or isRoom("rSun") or isRoom("rMoon") or isRoom("rStars") or isRoom
                 stopAllMusic();
                 scrClearGlobals();
                 global.titleStart = 2; // start at rope, not the "DEREK YU PRESENTS" splash
+                // debug: same gap as the xTITLE exit and the instant-restart
+                // shortcut - this restart never asked for locked items to be
+                // reapplied in the hub at all
+                global.debugReapplyLocks = true;
                 room_goto(rTitle);
             }
         }

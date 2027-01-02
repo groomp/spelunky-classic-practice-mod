@@ -14,8 +14,19 @@ if (global.gameStart and instance_exists(oCharacter) and isLevel())
 {
     if (not oCharacter.dead)
     {
-        global.time += room_speed;
-        global.xtime += room_speed;
+        // debug: GAME SPEED mod (scrApplyGameSpeed) changes the LIVE
+        // room_speed to speed up/slow down the engine - adding that same
+        // live value here double-counts the multiplier (fewer/more Step
+        // events happen per real second AND each one added a bigger/
+        // smaller amount), so the recorded time scaled roughly with the
+        // SQUARE of the speed multiplier instead of linearly (confirmed:
+        // "in 0.5 engine speed a level that was 6s only counts as 3s" -
+        // should show the same simulated time regardless of GAME SPEED,
+        // not a warped fraction of it). Always add the fixed 30 baseline
+        // instead - same value this project's normal room_speed already
+        // is, so this is a no-op change at the default 1X speed
+        global.time += 30;
+        global.xtime += 30;
     }
 }
 

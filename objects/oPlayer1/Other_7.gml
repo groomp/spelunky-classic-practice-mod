@@ -112,6 +112,14 @@ else if (sprite_index == sPExit or sprite_index == sDamselExit or sprite_index =
     else if (pExit == xTITLE)
     {
         global.gameStart = false;
+        // debug: this is the NORMAL way back to the hub after a run ends
+        // (game-over screen -> highscores -> this door), or out of the
+        // tutorial/bonus rooms - the instant-restart shortcut in
+        // oGame/Step_0.gml already sets global.debugReapplyLocks for ITS
+        // own path, but this far more common path never did, so locked
+        // items never got reapplied at all on an ordinary death (confirmed:
+        // that's why the hub never had them)
+        global.debugReapplyLocks = true;
         if (isRoom("rHighscores"))
             global.titleStart = 1;
         else if (isRoom("rTutorial"))

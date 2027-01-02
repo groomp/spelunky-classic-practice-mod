@@ -32,5 +32,7 @@ function scrSaveSettingsCfg() {
 	file_text_write_string(file, string(global.keySaveStateVal));
 	file_text_writeln(file);
 	file_text_write_string(file, string(global.keyLoadStateVal));
+	file_text_writeln(file);
+	file_text_write_string(file, string(global.keyHideUIVal));
 	file_text_close(file);
 }

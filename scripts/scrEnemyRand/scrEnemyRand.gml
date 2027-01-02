@@ -12,5 +12,10 @@ function scrEnemyRand(n) {
 	// to their own explicit hard-mode odds instead of using this at all
 	//
 	var _n = global.hardMode ? max(1, round(n / 15)) : n;
+	// debug: RANDOMIZER mod (global.modRandomizer) - doubles spawn rate
+	// (half the denominator = double the probability of this particular
+	// roll hitting), stacking with HARD MODE's own divisor above if both
+	// are on at once
+	if (global.modRandomizer) _n = max(1, round(_n / 2));
 	return rand(1, _n);
 }

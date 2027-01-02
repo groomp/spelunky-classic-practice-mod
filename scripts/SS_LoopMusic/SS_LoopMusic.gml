@@ -1,8 +1,9 @@
 function SS_LoopMusic(argument0) {
 	//sound_loop(argument0)
-	audio_play_sound(argument0, 100, true);
-
-	//return false;
+	// debug: SAVE STATE/LOAD STATE music restore (playMusic.gml) needs the
+	// actual playback instance id to query/set its track position later -
+	// this used to be discarded entirely
+	return audio_play_sound(argument0, 100, true);
 	//Start looping a sound. It will play until you stop it.
 
 	/*

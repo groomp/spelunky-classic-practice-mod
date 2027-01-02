@@ -27,3 +27,22 @@ time = 1;
 
 if (global.gameStart) scrInitLevel();
 
+// debug: LOAD STATE's cross-level warp (scrLoadStateCrossLevel()) lands
+// here - the room it just regenerated (from the saved seed/global state,
+// same layout as when SAVE STATE ran) is done loading, so finish the
+// restore started over there. Put debugSeedLocked/debugSeed back to
+// whatever the SAVED snapshot itself had (global.ssGlobals - the warp
+// deliberately overrode just these two, on top of the snapshot it had
+// already applied, to force the exact reseed), then repoint
+// ssSavedGenerationId at THIS fresh generation so scrLoadState()'s own
+// "same generation" check passes and it runs its normal same-room restore
+// (terrain/entities/Olmec/player) against what's actually here now
+if (global.ssPendingCrossLevelLoad)
+{
+    global.ssPendingCrossLevelLoad = false;
+    global.debugSeedLocked = variable_struct_get(global.ssGlobals, "debugSeedLocked");
+    global.debugSeed = variable_struct_get(global.ssGlobals, "debugSeed");
+    global.ssSavedGenerationId = global.ssGenerationId;
+    scrLoadState();
+}
+

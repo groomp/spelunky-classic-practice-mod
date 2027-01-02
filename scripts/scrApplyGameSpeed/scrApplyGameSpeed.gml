@@ -2,7 +2,7 @@ function scrApplyGameSpeed() {
 	//
 	// scrApplyGameSpeed()
 	//
-	// GAME SPEED mod setting (global.gameSpeedMult, 0.5X-3X) - this project's
+	// GAME SPEED mod setting (global.gameSpeedMult, 0.1X-5X) - this project's
 	// physics are frame-based, not delta-time scaled (xVel/yVel/timers all
 	// advance a fixed amount PER STEP, not per elapsed real second), so
 	// changing room_speed (steps simulated per real second) is exactly a
@@ -14,4 +14,7 @@ function scrApplyGameSpeed() {
 	// reset GAME SPEED back to normal once it hands control back).
 	//
 	room_speed = round(30 * global.gameSpeedMult);
+
+	// debug: keep music in lockstep with it - see scrApplyMusicPitch()
+	scrApplyMusicPitch();
 }

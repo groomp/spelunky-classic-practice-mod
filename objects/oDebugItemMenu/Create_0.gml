@@ -22,6 +22,13 @@ itemW = 190;
 itemHeaderW = 70; // debug: collapsed-header width, just big enough for "ITEMS v"
 itemH = 20;
 headerH = 20;
+// debug: MOD SETTINGS' fixed-row list has grown past what fits the 240-tall
+// GUI canvas at the normal 20px row height (11 rows now - the panel was
+// already exactly at the limit at 9 rows@20px with zero spare room) - used
+// in place of itemH for just that panel's fixed rows (not GAME SETTINGS,
+// not any of the scrollable lists), see settingsPanelH/the srow loop in
+// Draw_64.gml and Step_0.gml
+modItemH = 16;
 removeW = 16;
 lockW = 14;
 visibleRows = 7;
@@ -57,6 +64,8 @@ catalog = [
     ["WEB CANNON",     oWebCannon,   sWebCannonR,   1, "Web Cannon"],
     ["SHOTGUN",        oShotgun,     sShotgunRight, 1, "Shotgun"],
     ["BOW",            oBow,         sBowRight,     1, "Bow"],
+    ["SCEPTRE",        oSceptre,     sSceptreRight, 1, "Sceptre"],
+    ["MACHINE GUN",    oMachineGun,  sMachineGunRight, 1, "Machine Gun"],
 ];
 
 // lock[i] == true means scrDebugGiveItem(i) is automatically reapplied after
@@ -100,6 +109,18 @@ global.debugLockedLevel = 0;
 // like Bomb Box/Rope Pile get re-added every single level)
 global.debugReapplyLocks = false;
 
+// debug: every trigger site sets global.debugReapplyLocks=true in the same
+// Step as its own room_goto() call - but room_goto doesn't actually switch
+// rooms until the current frame's events finish, so oDebugItemMenu's own
+// End Step (Step_2.gml, which consumes the flag) still sees the OLD room's
+// oPlayer1 that same frame and would waste the grant on an instance that's
+// about to be destroyed by the transition (confirmed: items never showed
+// up in the hub because of this). global.debugReapplyLocksPending defers
+// consumption by a full frame - Step_2.gml moves the flag here instead of
+// consuming it immediately, then consumes THIS on the following frame,
+// once the room transition (if any) has already completed
+global.debugReapplyLocksPending = false;
+
 // SEED - row 0 of the WARP list (above OLMEC). global.debugSeed is captured
 // fresh (for display) every time scrInitLevel() generates a level, unless
 // global.debugSeedLocked is true, in which case that stored seed is
@@ -128,9 +149,24 @@ seedEditText = "";
 // whichever one is actually open.
 gameSettingsOpen = false;
 modSettingsOpen = false;
+// debug: edge-detection for the GAME SPEED/room_speed decoupling at the
+// top of Step_0.gml (item-spawn/WARP dropdowns only, while actually live -
+// see that file's own comment) - starts false since neither is open yet
+menuWasOpen = false;
 settingsHoverRow = -1;
+// debug: true when the mouse is specifically over the little rebindable
+// hotkey box on the right side of SAVE STATE/LOAD STATE/HIDE UI's row (not
+// just anywhere in the row) - see the hover-highlight fill in Draw_64.gml
+// and its own detection in Step_0.gml, right after settingsHoverRow
+settingsHoverKeyBox = false;
 settingsScrollOffset = 0;
 settingsVisibleRows = 7;
+// debug: MOD SETTINGS' own fixed-row list - separate from
+// settingsScrollOffset above (that one's for GAME SETTINGS' KEYBOARD/
+// GAMEPAD rebind list specifically). Needed once MOD SETTINGS grew past
+// what fits in one screenful (reported cut off at both top and bottom) -
+// see the modVisibleRowCount/modMaxScroll comment in Step_0.gml
+modSettingsScrollOffset = 0;
 
 // debug: -1 = inactive. Counts down to 0, then calls scrApplyBorderless()
 // once - used only when turning BORDERLESS on while real exclusive
@@ -193,10 +229,18 @@ joyCatalog = [
 // shared flat offset)
 gameRowFullscreen = 0;
 gameRowBorderless = 1;
-gameRowScale = 2;
-gameRowMusicVol = 3;
-gameRowSoundVol = 4;
-gameSettingsFixedRowCount = 5;
+// debug: moved here (right under BORDERLESS FULLSCREEN) from MOD SETTINGS
+// per request - it's a display/UI toggle like the rest of this panel, not
+// a practice/cheat one. Its hotkey (keyHideUIVal) and rebind sentinel (-4)
+// are unchanged - KeyPress_1.gml and the "not (gameSettingsOpen or
+// modSettingsOpen)" gate in Step_0.gml already keyed off rebindWaitingKey
+// alone, not which panel set it, so nothing else needed to change for the
+// hotkey to keep working here
+gameRowHideUI = 2;
+gameRowScale = 3;
+gameRowMusicVol = 4;
+gameRowSoundVol = 5;
+gameSettingsFixedRowCount = 6;
 
 // MOD SETTINGS (F2) row layout - practice/cheat toggles, no KEYBOARD/
 // GAMEPAD section below these
@@ -207,13 +251,24 @@ gameSettingsFixedRowCount = 5;
 // never after. GAME SPEED (modRowSpeedHack) must stay DIRECTLY above SAVE
 // STATE (no other row between them) - a new toggle added later goes before
 // modRowSpeedHack, not between it and modRowSaveState
-modRowGodMode = 0;
-modRowInfiniteMattock = 1;
-modRowTeleportDown = 2;
-modRowHardMode = 3;
-modRowOlmecNoSpawn = 4;
-modRowShowGameOver = 5;
-modRowSpeedHack = 6;
-modRowSaveState = 7;
-modRowLoadState = 8;
-modSettingsFixedRowCount = 9;
+// debug: SHOW GAME OVER/OLMEC SPAWNS moved to the first two rows per
+// request - everything else keeps its prior relative order, just shifted
+// down by two
+modRowShowGameOver = 0;
+modRowOlmecNoSpawn = 1;
+modRowGodMode = 2;
+// debug: right under GOD MODE per an earlier request - was row 6
+modRowInfiniteSupplies = 3;
+modRowInfiniteMattock = 4;
+modRowTeleportDown = 5;
+modRowHardMode = 6;
+// debug: single on/off switch for the whole randomizer mod (cosmetic tile
+// reskin, enemy-type swap, equal-odds crates, random shop pools - see each
+// one's own comment at its actual hook) - deliberately one flag, not one
+// toggle per piece, per request. Right under HARD MODE per an earlier
+// request - was row 8
+modRowRandomizer = 7;
+modRowSpeedHack = 8;
+modRowSaveState = 9;
+modRowLoadState = 10;
+modSettingsFixedRowCount = 11;

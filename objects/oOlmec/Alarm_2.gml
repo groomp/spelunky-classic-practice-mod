@@ -6,4 +6,5 @@ for (i = 0; i < 6; i += 1)
     debris.xVel = -rand(1,4);
     debris.yVel = -rand(1,3);
 }
-playSound(global.sndThump);
+// debug: same multi-instance duplicate-sound guard as Alarm_1
+if (not SS_IsSoundPlaying(global.sndThump)) playSound(global.sndThump);

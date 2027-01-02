@@ -65,6 +65,23 @@ function scrClearGlobals() {
 	global.probAlien = 10;     // 10
 	global.probSacPit = 8;     // 8
 
+	// debug: RANDOMIZER mod - per request, level feelings (dark level,
+	// snake pit, cemetery, yeti lair, alien craft, sacrifice pit) should
+	// be noticeably more common - these are all rand(1,prob)==1 rolls
+	// elsewhere, so a SMALLER prob here means HIGHER odds. global.probLake
+	// deliberately left alone - that's an alternate sub-area choice at the
+	// Jungle->Ice Caves transition door, not a level feeling overlay like
+	// the others
+	if (global.modRandomizer)
+	{
+	    global.probDarkLevel = 3; // was 12 (~8%) -> ~33%
+	    global.probSnakePit = 2;  // was 8  (12.5%) -> 50%
+	    global.probCemetary = 2;  // was 10 (10%) -> 50%
+	    global.probYetiLair = 2;  // was 6  (~17%) -> 50%
+	    global.probAlien = 2;     // was 10 (10%) -> 50%
+	    global.probSacPit = 2;    // was 8  (12.5%) -> 50%
+	}
+
 	// player
 	global.thiefLevel = 0;
 	global.murderer = false;

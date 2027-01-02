@@ -1,5 +1,27 @@
 // debug: handle clicks on the item-spawn dropdown
 
+// debug: GAME SPEED's room_speed override is room-wide (see
+// scrApplyGameSpeed's own comment). oScreen/Step_1.gml already forces a
+// flat room_speed=30 for as long as the game is actually paused (F1/F2
+// settings panels only ever open then) and restores it on unpause - that
+// part's correct and must stay the only thing driving room_speed while
+// paused. `open`/`warpOpen` (the item-spawn/WARP dropdowns, see
+// Draw_64.gml's own un-gated-on-paused visibility check) are different -
+// a LIVE, unpaused overlay, clickable mid-run, left just as sluggish/fast
+// as whatever GAME SPEED was set to. Gating this on `not oScreen.paused`
+// is the key part: an earlier version of this fix keyed off
+// gameSettingsOpen/modSettingsOpen too and called scrApplyGameSpeed() the
+// instant either closed - which also fires the moment you close a panel
+// while STILL paused (just back to the bare pause screen, or switching to
+// the other panel), wrongly un-flattening room_speed mid-pause and
+// reintroducing the exact crawl this is supposed to fix. Checking
+// `not oScreen.paused` means this never fights that pause-level lock, and
+// never needs to - the dropdowns can only matter here while actually live
+var _liveMenuOpen = (not oScreen.paused) and (open or warpOpen);
+if (_liveMenuOpen and not menuWasOpen) room_speed = 30;
+else if (not _liveMenuOpen and menuWasOpen) scrApplyGameSpeed();
+menuWasOpen = _liveMenuOpen;
+
 // debug: BORDERLESS coming off of real exclusive FULLSCREEN can't call
 // scrApplyBorderless() in the same frame as window_set_fullscreen(false) -
 // GameMaker's own fullscreen-exit handling resets the window's geometry
@@ -13,6 +35,19 @@ if (borderlessApplyDelay >= 0)
 {
     if (borderlessApplyDelay == 0) scrApplyBorderless();
     borderlessApplyDelay -= 1;
+}
+
+// debug: HIDE UI hotkey (rebindable, default F3 - see gameRowHideUI's click
+// handler below and KeyPress_1.gml for the rebind capture itself). Not
+// gated on "paused" - meant to work during live gameplay too, same as
+// before this was rebindable. Gated on the settings panels being closed
+// instead, so it can't fire while KeyPress_1.gml is mid-capturing a new
+// key for this (or any other) rebind - both only ever happen while paused
+// anyway, since F1/F2 themselves require it
+if (not (gameSettingsOpen or modSettingsOpen) and global.keyHideUIVal != 0 and keyboard_check_pressed(global.keyHideUIVal))
+{
+    global.hideUI = not global.hideUI;
+    scrSaveSettingsCfg();
 }
 
 var mx = device_mouse_x_to_gui(0);
@@ -42,7 +77,7 @@ var maxScroll = max(0, n - visibleRows);
 var shown = min(n, visibleRows);
 warpMenuY = menuY + headerH + (open ? shown*itemH : 0) + 4;
 
-if (not gameSettingsOpen and not modSettingsOpen)
+if (not gameSettingsOpen and not modSettingsOpen and not global.hideUI)
 {
     overHeader = (mx >= menuX and mx <= menuX + (open ? itemW : itemHeaderW) and my >= menuY and my <= menuY + headerH);
     hoverHeader = overHeader;
@@ -62,22 +97,40 @@ var gw = display_get_gui_width();
 var gh = display_get_gui_height();
 var settingsHalfW = settingsItemW / 2;
 var fixedRowCount = gameSettingsOpen ? gameSettingsFixedRowCount : modSettingsFixedRowCount;
+// debug: MOD SETTINGS' fixed rows are shorter than GAME SETTINGS' - see
+// modItemH's own comment in Create_0.gml for why
+var rowH = gameSettingsOpen ? itemH : modItemH;
 
 var activeList = (gameSettingsOpen and keyboardOpen) ? keyCatalog : ((gameSettingsOpen and gamepadOpen) ? joyCatalog : -1);
-var listRowsFit = max(1, floor((gh - (headerH*3 + fixedRowCount*itemH + itemH + 8)) / itemH));
+var listRowsFit = max(1, floor((gh - (headerH*3 + fixedRowCount*rowH + itemH + 8)) / itemH));
 var listShown = (activeList == -1) ? 0 : min(array_length(activeList), min(settingsVisibleRows, listRowsFit));
 var settingsMaxScroll = (activeList == -1) ? 0 : max(0, array_length(activeList) - listShown);
 
-var settingsPanelH = headerH + fixedRowCount*itemH + itemH + (gameSettingsOpen ? (headerH + listShown*itemH) : 0) + itemH;
+// debug: MOD SETTINGS' fixed-row list, same clamped-to-what-fits approach
+// as the WARP list below (warpRowsFit/warpShown/warpMaxScroll) - cut off
+// at both top and bottom once more rows got added than fit in one
+// screenful. GAME SETTINGS' own fixed rows already fit, so fixedRowCount
+// (used for settingsPanelH/settingsLabelY below) is untouched there -
+// this only substitutes a smaller count for modSettingsOpen specifically
+var modVisibleRowCount = fixedRowCount;
+if (modSettingsOpen)
+{
+    modVisibleRowCount = max(1, min(fixedRowCount, floor((gh - headerH - itemH*2 - 4) / rowH)));
+}
+var modMaxScroll = max(0, fixedRowCount - modVisibleRowCount);
+if (modSettingsScrollOffset > modMaxScroll) modSettingsScrollOffset = modMaxScroll;
+
+var settingsPanelH = headerH + (modSettingsOpen ? modVisibleRowCount : fixedRowCount)*rowH + itemH + (gameSettingsOpen ? (headerH + listShown*itemH) : 0) + itemH;
 var settingsMenuX = (gw - settingsItemW) / 2;
 var settingsMenuY = (gh - settingsPanelH) / 2;
 // debug: the "KEYBINDINGS" label sits in its own row directly above the
 // KEYBOARD/GAMEPAD buttons, not clickable itself
-var settingsLabelY = settingsMenuY + headerH + fixedRowCount*itemH;
+var settingsLabelY = settingsMenuY + headerH + fixedRowCount*rowH;
 var settingsBtnY = settingsLabelY + itemH;
 var settingsListY = settingsBtnY + headerH;
 
 settingsHoverRow = -1;
+settingsHoverKeyBox = false;
 settingsHoverKeyboardBtn = false;
 settingsHoverGamepadBtn = false;
 settingsHoverListRow = -1;
@@ -89,13 +142,35 @@ if (gameSettingsOpen or modSettingsOpen)
         if (mouse_wheel_down()) settingsScrollOffset = min(settingsMaxScroll, settingsScrollOffset + 1);
     }
 
-    for (var srow = 0; srow < fixedRowCount; srow += 1)
+    // debug: MOD SETTINGS' own wheel scroll - only meaningful once
+    // modMaxScroll > 0 (more fixed rows than fit on screen)
+    if (modSettingsOpen)
     {
-        var srowY = settingsMenuY + headerH + srow*itemH;
-        if (mx >= settingsMenuX and mx < settingsMenuX + settingsItemW and my >= srowY and my < srowY + itemH)
+        if (mouse_wheel_up()) modSettingsScrollOffset = max(0, modSettingsScrollOffset - 1);
+        if (mouse_wheel_down()) modSettingsScrollOffset = min(modMaxScroll, modSettingsScrollOffset + 1);
+    }
+
+    for (var _i = 0; _i < (modSettingsOpen ? modVisibleRowCount : fixedRowCount); _i += 1)
+    {
+        var srow = modSettingsOpen ? (_i + modSettingsScrollOffset) : _i;
+        var srowY = settingsMenuY + headerH + _i*rowH;
+        if (mx >= settingsMenuX and mx < settingsMenuX + settingsItemW and my >= srowY and my < srowY + rowH)
         {
             settingsHoverRow = srow;
         }
+    }
+
+    // debug: the little rebindable hotkey box (SAVE STATE/LOAD STATE/HIDE
+    // UI) is the right settingsItemW-48..settingsItemW-4 sliver of its own
+    // row, same bounds the click handlers below already split on (mx <
+    // settingsMenuX + settingsItemW - 48) - reused here just to know
+    // whether to draw its hover highlight a notch brighter than the row's
+    // own dkgray background
+    var _isKeyBoxRow = (modSettingsOpen and (settingsHoverRow == modRowSaveState or settingsHoverRow == modRowLoadState))
+        or (gameSettingsOpen and settingsHoverRow == gameRowHideUI);
+    if (_isKeyBoxRow and mx >= settingsMenuX + settingsItemW - 48)
+    {
+        settingsHoverKeyBox = true;
     }
 
     if (gameSettingsOpen)
@@ -136,7 +211,7 @@ var warpMaxScroll = max(0, warpTotalRows - warpShown);
 hoverIndex = -1;
 hoverRemove = -1;
 hoverLock = -1;
-if (open and not gameSettingsOpen and not modSettingsOpen)
+if (open and not gameSettingsOpen and not modSettingsOpen and not global.hideUI)
 {
     if (mouse_wheel_up()) scrollOffset = max(0, scrollOffset - 1);
     if (mouse_wheel_down()) scrollOffset = min(maxScroll, scrollOffset + 1);
@@ -158,7 +233,7 @@ if (open and not gameSettingsOpen and not modSettingsOpen)
 
 warpHoverIndex = -1;
 warpHoverLock = -1;
-if (warpOpen and not gameSettingsOpen and not modSettingsOpen)
+if (warpOpen and not gameSettingsOpen and not modSettingsOpen and not global.hideUI)
 {
     if (mouse_wheel_up()) warpScrollOffset = max(0, warpScrollOffset - 1);
     if (mouse_wheel_down()) warpScrollOffset = min(warpMaxScroll, warpScrollOffset + 1);
@@ -337,6 +412,18 @@ if (leftClick)
         scrApplySoundVolumes();
         scrSaveSettingsCfg();
     }
+    else if (gameSettingsOpen and settingsHoverRow == gameRowHideUI)
+    {
+        // left side = toggle, right side (the key label) = rebind it, same
+        // split as SAVE STATE/LOAD STATE under MOD SETTINGS. The hotkey
+        // itself is checked every step further up this file, not here
+        if (mx < settingsMenuX + settingsItemW - 48)
+        {
+            global.hideUI = not global.hideUI;
+            scrSaveSettingsCfg();
+        }
+        else rebindWaitingKey = -4; // -4: rebinding keyHideUIVal (see KeyPress_1.gml)
+    }
     else if (modSettingsOpen and settingsHoverRow == modRowInfiniteMattock)
     {
         // INFINITE MATTOCK - stops oMattockHit's 1-in-20 break roll (see its
@@ -369,9 +456,28 @@ if (leftClick)
     else if (modSettingsOpen and settingsHoverRow == modRowSpeedHack)
     {
         // GAME SPEED - multiplies the room's base step rate (scrApplyGameSpeed),
-        // same left/right split as the volume rows. 0.5X-3X in 0.5 steps.
-        global.gameSpeedMult = clamp(global.gameSpeedMult + (mx < settingsMenuX + settingsItemW/2 ? -0.5 : 0.5), 0.5, 3);
-        scrApplyGameSpeed();
+        // same left/right split as the volume rows. 0.1X-5X. Finer 0.1 steps
+        // below 1X (per request, so 0.2/0.3/0.7/etc are all reachable),
+        // coarser 0.5 steps at/above 1X so reaching the top end doesn't take
+        // forever - the two ranges meet exactly at 1X either direction
+        var _dec = (mx < settingsMenuX + settingsItemW/2);
+        var _step = _dec ? (global.gameSpeedMult <= 1 ? 0.1 : 0.5) : (global.gameSpeedMult < 1 ? 0.1 : 0.5);
+        global.gameSpeedMult = clamp(global.gameSpeedMult + (_dec ? -_step : _step), 0.1, 5);
+        // debug: THIS is the actual "menuing speed affected" bug, reported
+        // after the two room_speed edge-detection attempts above (which
+        // fixed a different, real gap but never touched this) - this row
+        // is only ever clickable while modSettingsOpen, which is only ever
+        // true while paused, and oScreen/Step_1.gml already force-flattens
+        // room_speed to 30 for the ENTIRE pause session specifically so
+        // the paused menu stays responsive regardless of GAME SPEED,
+        // restoring the real multiplier only on actual unpause. Calling
+        // scrApplyGameSpeed() here immediately re-applied the just-picked
+        // (possibly very slow/fast) multiplier to room_speed WHILE STILL
+        // PAUSED, making the rest of that same pause session - including
+        // this very menu - crawl or zip for as long as you stayed paused.
+        // No apply call needed here at all: the number on screen already
+        // reads straight from global.gameSpeedMult, and oScreen's own
+        // unpause handler applies it for real the moment you resume
         scrSaveSettingsCfg();
     }
     else if (modSettingsOpen and settingsHoverRow == modRowHardMode)
@@ -422,6 +528,23 @@ if (leftClick)
         // back into the pinned WARP level if one's locked, otherwise a
         // fresh regeneration of whatever world-level you just died on
         global.showGameOver = not global.showGameOver;
+        scrSaveSettingsCfg();
+    }
+    else if (modSettingsOpen and settingsHoverRow == modRowInfiniteSupplies)
+    {
+        // INFINITE SUPPLIES - re-locks plife/bombs/rope to 99 every frame
+        // (oPlayer1/Step_0.gml), same "keep reasserting it" pattern GOD MODE
+        // uses rather than a one-time set
+        global.infiniteSupplies = not global.infiniteSupplies;
+        scrSaveSettingsCfg();
+    }
+    else if (modSettingsOpen and settingsHoverRow == modRowRandomizer)
+    {
+        // RANDOMIZER - single switch for the whole randomizer mod (cosmetic
+        // tile reskin in each wall object's own Create event, enemy-type
+        // swap in oEnemy/Step_0.gml, equal-odds crates in scrGenerateItem,
+        // random shop pools in scrShopItemsGen - see each one's own comment)
+        global.modRandomizer = not global.modRandomizer;
         scrSaveSettingsCfg();
     }
     else if (gameSettingsOpen and settingsHoverKeyboardBtn)

@@ -247,6 +247,7 @@ function scrUseItem() {
 	            {
 	                instance_create(x-9, y+1, oShotgunBlastLeft);
 	                obj = instance_create(x-9, y-2, oBullet);
+	                obj.owner = id;
 	                obj.xVel = (-1 * rand(6,8)) + xVel;
 	                if (obj.xVel >= -6) obj.xVel = -6;
 	                obj.yVel = 0;
@@ -262,6 +263,7 @@ function scrUseItem() {
 	            {
 	                instance_create(x+8, y+1, oShotgunBlastRight);
 	                obj = instance_create(x+8, y-2, oBullet);
+	                obj.owner = id;
 	                obj.xVel = rand(6,8) + xVel;
 	                if (obj.xVel < 6) obj.xVel = 6;
 	                obj.yVel = 0;
@@ -272,6 +274,70 @@ function scrUseItem() {
 	                }
 	                playSound(global.sndShotgun);
 	                firing = firingPistolMax;
+	            }}
+	        }
+	        else if (holdItem.type == "Machine Gun")
+	        {
+	            // debug: made-up item, per request - same bullet/duck-drop
+	            // behavior as Pistol above, just firingMachineGunMax
+	            // (oPlayer1/Create_0.gml) instead of firingPistolMax for a much
+	            // higher rate of fire, and no per-shot recoil (see below)
+	            if (kDown)
+	            {
+	                if (scrPlayerIsDucking())
+	                {
+	                    holdItem.held = false;
+	                    holdItem.safe = true;
+	                    holdItem.alarm[2] = 10;
+
+	                    if (facing == LEFT)
+	                    {
+	                        if (holdItem.heavy) holdItem.xVel = -4 + xVel;
+	                        else holdItem.xVel = -8 + xVel;
+	                    }
+	                    else if (facing == RIGHT)
+	                    {
+	                        if (holdItem.heavy) holdItem.xVel = 4 + xVel;
+	                        else holdItem.xVel = 8 + xVel;
+	                    }
+
+	                    holdItem.xVel *= 0.4;
+	                    holdItem.yVel = 0.5;
+
+	                    holdItem = 0;
+	                }
+	            }
+	            if (not scrPlayerIsDucking())
+	            {
+	            if (facing == LEFT and firing == 0)
+	            {
+	                instance_create(x-9, y+1, oShotgunBlastLeft);
+	                obj = instance_create(x-9, y-2, oBullet);
+	                obj.owner = id;
+	                obj.xVel = (-1 * rand(6,8)) + xVel;
+	                if (obj.xVel >= -6) obj.xVel = -6;
+	                obj.yVel = 0;
+	                // debug: no per-shot recoil (Pistol's yVel-=1/xVel+=1) -
+	                // fine for one manual press, but this auto-fires every
+	                // firingMachineGunMax frames while held (oPlayer1/
+	                // Step_0.gml) - the same recoil would stack every few
+	                // frames for as long as the trigger's held, launching
+	                // the player into hazards (confirmed: "shooting while
+	                // facing right instantly kills you")
+	                playSound(global.sndShotgun);
+	                firing = firingMachineGunMax;
+	            }
+	            else if (facing == RIGHT and firing == 0)
+	            {
+	                instance_create(x+8, y+1, oShotgunBlastRight);
+	                obj = instance_create(x+8, y-2, oBullet);
+	                obj.owner = id;
+	                obj.xVel = rand(6,8) + xVel;
+	                if (obj.xVel < 6) obj.xVel = 6;
+	                obj.yVel = 0;
+	                // debug: no recoil here either - see the comment on the LEFT branch above
+	                playSound(global.sndShotgun);
+	                firing = firingMachineGunMax;
 	            }}
 	        }
 	        else if (holdItem.type == "Sceptre")
@@ -616,6 +682,7 @@ function scrUseItem() {
 	                repeat(6)
 	                {
 	                    obj = instance_create(x-9, y-2, oBullet);
+	                    obj.owner = id;
 	                    obj.xVel = (-1 * rand(6,8)) + xVel;
 	                    if (obj.xVel >= -6) obj.xVel = -6;
 	                    obj.yVel = random(1) - random(1);
@@ -634,6 +701,7 @@ function scrUseItem() {
 	                repeat(6)
 	                {
 	                    obj = instance_create(x+8, y-2, oBullet);
+	                    obj.owner = id;
 	                    obj.xVel = rand(6,8) + xVel;
 	                    if (obj.xVel < 6) obj.xVel = 6;
 	                    obj.yVel = random(1) - random(1);

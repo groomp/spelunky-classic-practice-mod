@@ -10,8 +10,12 @@ if (isLevel("rTutorial") or (x > __view_get( e__VW.XView, 0 )-16 and x < __view_
         }
         tile = tile_layer_find(3, x+1, y+16);
         if (tile) tile_delete(tile);
-    
-        if (not invincible) instance_destroy();
+
+        if (not invincible)
+        {
+            scrTrackDestroyedTerrain();
+            instance_destroy();
+        }
     }
 
     with oTreasure

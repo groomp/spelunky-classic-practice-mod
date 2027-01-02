@@ -48,6 +48,13 @@ if (canPause and not paused and (isLevel() or isRoom("rTitle") or isRoom("rHighs
     if (checkStartPressed())
     {
         paused = true;
+        // debug: GAME SPEED (global.gameSpeedMult) scales room_speed, which
+        // is a single engine-wide clock - the pause menu's own timers
+        // (cursor blink, hover/scroll, rebind "..." flash) run on that same
+        // clock, so a speed-hacked room made the menu itself crawl or
+        // zip by. Force a flat 1x while paused; scrApplyGameSpeed() below
+        // puts the chosen multiplier back on unpause
+        room_speed = 30;
         instance_deactivate_all(true);
         instance_activate_object(oGamepad);
         instance_activate_object(oNAL);
@@ -84,6 +91,7 @@ else if (paused)
     if (checkStartPressed())
     {
         paused = false;
+        scrApplyGameSpeed(); // debug: put GAME SPEED's multiplier back now that the menu's own 1x lock (above) no longer applies
         instance_activate_all();
         audio_resume_all();
 
@@ -108,6 +116,7 @@ else if (paused)
     else if (checkBombPressed())
     {
         paused = false;
+        scrApplyGameSpeed(); // debug: same 1x-while-paused restore as above (redundant with the room_goto below's own reapply, but keeps this branch consistent on its own)
         instance_activate_all();
         audio_resume_all();
         oDebugItemMenu.gameSettingsOpen = false;
@@ -127,6 +136,10 @@ else if (paused)
             stopAllMusic();
             scrClearGlobals();
             global.titleStart = 2; // start at rope, not the "DEREK YU PRESENTS" splash
+            // debug: same gap as the xTITLE exit and the instant-restart
+            // shortcut - this restart never asked for locked items to be
+            // reapplied in the hub at all
+            global.debugReapplyLocks = true;
             room_goto(rTitle);
         }
     }

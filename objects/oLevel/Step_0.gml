@@ -108,8 +108,11 @@ if (view_enabled)
     if (instance_exists(oBoulder))
         instance_activate_region(oBoulder.x-32, oBoulder.y-32, 64, 64, true);
     instance_activate_object(oOlmec);
-    if (instance_exists(oOlmec))
-        instance_activate_region(oOlmec.x-16, oOlmec.y-16, 96, 96, true);
+    // debug: HARD MODE's 3-Olmec fight - "with" instead of oOlmec.x/y plain
+    // dot-access so this covers the region around EACH of the 3, not just
+    // whichever one dot-access happens to resolve to
+    with (oOlmec)
+        instance_activate_region(x-16, y-16, 96, 96, true);
     /*
     with oCaveTop { if (not collision_point(x, y+16, oBrick, 0, 0)) instance_destroy(); }
     with oLushTop { if (not collision_point(x, y+16, oLush, 0, 0)) instance_destroy(); }

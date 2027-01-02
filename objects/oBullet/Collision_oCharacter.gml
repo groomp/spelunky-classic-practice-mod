@@ -1,4 +1,9 @@
-if (other.sprite_index != sPExit and other.sprite_index != sDamselExit and other.sprite_index != sTunnelExit and not global.godMode)
+// debug: a player-fired bullet (owner set in scrUseItem.gml) never hurts its
+// own shooter - this was easy to trigger with the Machine Gun's rapid fire,
+// but the user confirmed it's reproducible with the base Pistol too, so this
+// is a pre-existing bug this fixes for every bullet-firing weapon, not just
+// the new one
+if (other.id != owner and other.sprite_index != sPExit and other.sprite_index != sDamselExit and other.sprite_index != sTunnelExit and not global.godMode)
 {
     if (global.plife > 0)
     {

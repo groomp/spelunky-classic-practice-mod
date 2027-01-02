@@ -40,6 +40,31 @@ function scrLevelGen() {
 	global.alienCraft = false;
 	global.yetiLair = false;
 
+	// debug: RANDOMIZER mod - per request, "level feelings" (Snake Pit,
+	// Cemetery, Sacrifice Pit, Alien Craft, Yeti Lair - the probability
+	// rolls behind messages like "I HEAR SNAKES") were still only ever
+	// rolled for their own native area (global.levelType), so the same 4
+	// levels of a world always got the same small menu of feelings,
+	// defeating the point of a randomizer. global.modFeelingArea decouples
+	// that: every one of those rolls below now checks THIS instead of
+	// global.levelType directly, so e.g. a Jungle level can roll Snake
+	// Pit. Equals global.levelType when Randomizer is off (or just not
+	// set at all) so nothing changes in vanilla play. Whichever feeling
+	// actually ends up true still has to be built by ITS OWN home
+	// generator for the whole level (scrInitLevel.gml's own dispatch
+	// handles that) - this only decides WHICH area's feeling-odds apply,
+	// not which generator draws the level
+	global.modFeelingArea = global.levelType;
+	// debug: RANDOMIZER mod - per request, Olmec's level (global.levelType
+	// 4, always global.currLevel 16 - see scrInitLevel.gml) must never get
+	// a level feeling. Every feeling roll below (and the cemetary roll in
+	// scrInitLevel.gml) only checks global.modFeelingArea against 0/1/2/3,
+	// so leaving it at 4 here already fails all of them on its own -
+	// excluding levelType 4 from the randomize-away-from-levelType roll is
+	// the one, single-point guard that keeps it that way regardless of
+	// Randomizer, instead of relying on 4 never matching 0-3 by accident
+	if (global.modRandomizer and global.levelType != 4) global.modFeelingArea = rand(0,3);
+
 	// Black Market
 	global.blackMarket = false;
 	//if (global.levelType == 1)
@@ -71,7 +96,7 @@ function scrLevelGen() {
 	    return 0;
 	}
 
-	if (global.levelType == 3 and rand(1,global.probSacPit) == 1)
+	if (global.modFeelingArea == 3 and rand(1,global.probSacPit) == 1)
 	{
 	    while (n == roomX)
 	    {
@@ -142,7 +167,7 @@ function scrLevelGen() {
 	sX1 = 0;
 	sX2 = 0;
 	// global.probSnakePit = 1;
-	if (global.levelType == 0)
+	if (global.modFeelingArea == 0)
 	{
 	    for (j = 0; j < 2; j += 1)
 	    {
@@ -222,21 +247,36 @@ function scrLevelGen() {
     
 	    if (global.madeMoai) global.roomPath[rand(0,3), rand(1,2)] = 6;
 	}
-	else if (global.levelType == 2 and rand(1,global.probAlien) == 1) // alien craft
+	else
 	{
-	    k = rand(0,2);
-	    j = rand(1,2);
-	    for (i = k; i < 4; i += 1)
+	    if (global.modFeelingArea == 2 and rand(1,global.probAlien) == 1) // alien craft
 	    {
-	        if (i == k) global.roomPath[i,j] = 7;
-	        else if (i == 3) global.roomPath[i,j] = 9;
-	        else global.roomPath[i,j] = 8;
+	        k = rand(0,2);
+	        j = rand(1,2);
+	        for (i = k; i < 4; i += 1)
+	        {
+	            if (i == k) global.roomPath[i,j] = 7;
+	            else if (i == 3) global.roomPath[i,j] = 9;
+	            else global.roomPath[i,j] = 8;
+	        }
+	        global.alienCraft = true;
 	    }
-	    global.alienCraft = true;
-	}
-	else if (global.levelType == 2 and not global.alienCraft and rand(1,global.probYetiLair) == 1) // yeti
-	{
-	    global.yetiLair = true;
+	    // debug: RANDOMIZER mod - per request, level feelings should be
+	    // able to stack instead of being mutually exclusive. Normally this
+	    // is an "else if" (alien craft and yeti lair can't both happen on
+	    // the same level), via the "not global.alienCraft" guard - dropped
+	    // when Randomizer is on, so a single Ice Caves level can roll both
+	    // (still mutually exclusive with the Moai branch above - that one's
+	    // tied to story progression on specific levels, not a level
+	    // feeling to multiply). Safe to combine: yetiLair is just a flag
+	    // that picks which room generator runs per room marker
+	    // (scrInitLevel.gml) - it doesn't touch global.roomPath itself the
+	    // way alienCraft's own corridor-carving above does, so there's no
+	    // grid conflict between the two
+	    if (global.modFeelingArea == 2 and (global.modRandomizer or not global.alienCraft) and rand(1,global.probYetiLair) == 1) // yeti
+	    {
+	        global.yetiLair = true;
+	    }
 	}
 
 	// shop

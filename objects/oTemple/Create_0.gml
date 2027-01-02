@@ -13,3 +13,14 @@ else if (isLevel() and x > 1 and x < room_width-16 and y > 1 and y < room_height
     else if (rand(1,100) == 1) instance_create(x+8, y+8, oRubyBig);
     else if (rand(1,1200) == 1) scrGenerateItem(x+8, y+8, 2);
 }
+
+// debug: RANDOMIZER mod (global.modRandomizer) - same pattern as
+// oBrick/Create_0.gml, except sGTemple (the City of Gold reskin just
+// above) is a meaningful level-type indicator, not a treasure tell -
+// left alone, never randomized
+if (global.modRandomizer and sprite_index != sGTemple)
+{
+    if (sprite_index == sTempleGoldBig) sprite_index = scrRandomizerWallSprite("goldBig");
+    else if (sprite_index == sTempleGold) sprite_index = scrRandomizerWallSprite("goldSmall");
+    else sprite_index = scrRandomizerWallSprite("plain");
+}

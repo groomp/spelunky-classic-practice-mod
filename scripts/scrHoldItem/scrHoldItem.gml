@@ -42,6 +42,7 @@ function scrHoldItem(argument0) {
 	    else if (itemType == "Mattock") holdItem = instance_create(x, y, oMattock);
 	    else if (itemType == "Mattock Head") holdItem = instance_create(x, y, oMattockHead);
 	    else if (itemType == "Pistol") holdItem = instance_create(x, y, oPistol);
+	    else if (itemType == "Machine Gun") holdItem = instance_create(x, y, oMachineGun);
 	    else if (itemType == "Web Cannon") holdItem = instance_create(x, y, oWebCannon);
 	    else if (itemType == "Teleporter") holdItem = instance_create(x, y, oTeleporter);
 	    else if (itemType == "Shotgun") holdItem = instance_create(x, y, oShotgun);

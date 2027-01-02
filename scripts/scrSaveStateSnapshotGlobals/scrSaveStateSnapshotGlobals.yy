@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"scrSaveStateSnapshotGlobals",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"scrSaveStateSnapshotGlobals",
+  "parent":{
+    "name":"Scripts",
+    "path":"folders/Scripts.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

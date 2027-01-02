@@ -23,7 +23,37 @@ function scrGenerateItem(argument0, argument1, argument2) {
 
 	if (argument2 == 0) // Crate Set
 	{
-	    if (rand(1,500) == 1) obj = instance_create(argument0, argument1, oJetpack);
+	    // debug: RANDOMIZER mod (global.modRandomizer) - same flat
+	    // equal-odds switch(rand(0,N)) pattern the "Underground Set"
+	    // below already uses, over this exact same set of 19 items,
+	    // instead of the vanilla weighted if/else-if chain (jetpack
+	    // 1-in-500 vs. rope pile as the overwhelming default)
+	    if (global.modRandomizer)
+	    {
+	        switch (rand(0, 18))
+	        {
+	            case 0: { obj = instance_create(argument0, argument1, oJetpack); break; }
+	            case 1: { obj = instance_create(argument0, argument1, oCapePickup); break; }
+	            case 2: { obj = instance_create(argument0, argument1, oShotgun); break; }
+	            case 3: { obj = instance_create(argument0, argument1, oMattock); break; }
+	            case 4: { obj = instance_create(argument0, argument1, oTeleporter); break; }
+	            case 5: { obj = instance_create(argument0, argument1, oGloves); break; }
+	            case 6: { obj = instance_create(argument0, argument1, oSpectacles); break; }
+	            case 7: { obj = instance_create(argument0, argument1, oWebCannon); break; }
+	            case 8: { obj = instance_create(argument0, argument1, oPistol); break; }
+	            case 9: { obj = instance_create(argument0, argument1, oMitt); break; }
+	            case 10: { obj = instance_create(argument0, argument1, oPaste); break; }
+	            case 11: { obj = instance_create(argument0, argument1, oSpringShoes); break; }
+	            case 12: { obj = instance_create(argument0, argument1, oSpikeShoes); break; }
+	            case 13: { obj = instance_create(argument0, argument1, oMachete); break; }
+	            case 14: { obj = instance_create(argument0, argument1, oBombBox); break; }
+	            case 15: { obj = instance_create(argument0, argument1, oBow); break; }
+	            case 16: { obj = instance_create(argument0, argument1, oCompass); break; }
+	            case 17: { obj = instance_create(argument0, argument1, oParaPickup); break; }
+	            case 18: { obj = instance_create(argument0, argument1, oRopePile); break; }
+	        }
+	    }
+	    else if (rand(1,500) == 1) obj = instance_create(argument0, argument1, oJetpack);
 	    else if (rand(1,200) == 1) obj = instance_create(argument0, argument1, oCapePickup);
 	    else if (rand(1,100) == 1) obj = instance_create(argument0, argument1, oShotgun);
 	    else if (rand(1,100) == 1) obj = instance_create(argument0, argument1, oMattock);
@@ -47,7 +77,28 @@ function scrGenerateItem(argument0, argument1, argument2) {
 	}
 	else if (argument2 == 1) // High End Set
 	{
-	    if (rand(1,40) == 1) obj = instance_create(argument0, argument1, oJetpack);
+	    // debug: RANDOMIZER mod (global.modRandomizer) - same idea as the
+	    // Crate Set above, over this set's own 13 items
+	    if (global.modRandomizer)
+	    {
+	        switch (rand(0, 12))
+	        {
+	            case 0: { obj = instance_create(argument0, argument1, oJetpack); break; }
+	            case 1: { obj = instance_create(argument0, argument1, oCapePickup); break; }
+	            case 2: { obj = instance_create(argument0, argument1, oShotgun); break; }
+	            case 3: { obj = instance_create(argument0, argument1, oGloves); break; }
+	            case 4: { obj = instance_create(argument0, argument1, oTeleporter); break; }
+	            case 5: { obj = instance_create(argument0, argument1, oMattock); break; }
+	            case 6: { obj = instance_create(argument0, argument1, oPaste); break; }
+	            case 7: { obj = instance_create(argument0, argument1, oSpringShoes); break; }
+	            case 8: { obj = instance_create(argument0, argument1, oSpikeShoes); break; }
+	            case 9: { obj = instance_create(argument0, argument1, oCompass); break; }
+	            case 10: { obj = instance_create(argument0, argument1, oPistol); break; }
+	            case 11: { obj = instance_create(argument0, argument1, oMachete); break; }
+	            case 12: { obj = instance_create(argument0, argument1, oBombBox); break; }
+	        }
+	    }
+	    else if (rand(1,40) == 1) obj = instance_create(argument0, argument1, oJetpack);
 	    else if (rand(1,25) == 1) obj = instance_create(argument0, argument1, oCapePickup);
 	    else if (rand(1,20) == 1) obj = instance_create(argument0, argument1, oShotgun);
 	    else if (rand(1,10) == 1) obj = instance_create(argument0, argument1, oGloves);

@@ -12,5 +12,16 @@ if (room_get_name(room) != "rIntro")
         else if (rand(1,80) == 1) instance_create(x+8, y+8, oRubyBig);
         else if (rand(1,1200) == 1) scrGenerateItem(x+8, y+8, 2);
     }
+
+    // debug: RANDOMIZER mod (global.modRandomizer) - same pattern as
+    // oBrick/Create_0.gml, kept inside this same rIntro guard so that
+    // room (the title/intro cutscene) stays completely untouched, same
+    // as the vanilla gold-tell roll just above already does
+    if (global.modRandomizer)
+    {
+        if (sprite_index == sDarkGoldBig) sprite_index = scrRandomizerWallSprite("goldBig");
+        else if (sprite_index == sDarkGold) sprite_index = scrRandomizerWallSprite("goldSmall");
+        else sprite_index = scrRandomizerWallSprite("plain");
+    }
 }
 

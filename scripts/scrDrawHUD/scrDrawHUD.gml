@@ -91,6 +91,7 @@ function scrDrawHUD() {
 	        else if (oPlayer1.pickupItemType== "Mattock") draw_sprite(sMattockRight, -1, vxv+8+8, vyv+24+8);
 	        else if (oPlayer1.pickupItemType== "Mattock Head") draw_sprite(sMattockHead, -1, vxv+8+8, vyv+24+8);
 	        else if (oPlayer1.pickupItemType== "Pistol") draw_sprite(sPistolRight, -1, vxv+8+8, vyv+24+8);
+	        else if (oPlayer1.pickupItemType== "Machine Gun") draw_sprite(sMachineGunRight, -1, vxv+8+8, vyv+24+8);
 	        else if (oPlayer1.pickupItemType== "Web Cannon") draw_sprite(sWebCannonR, -1, vxv+8+8, vyv+24+8);
 	        else if (oPlayer1.pickupItemType== "Teleporter") draw_sprite(sTeleporter, -1, vxv+8+8, vyv+24+8);
 	        else if (oPlayer1.pickupItemType== "Shotgun") draw_sprite(sShotgunRight, -1, vxv+8+8, vyv+24+8);

@@ -37,12 +37,21 @@ function scrCreateTileObj(argument0, argument1, argument2) {
 	else if (argument0 == "1")
 	{
 	    obj = instance_create(argument1, argument2, oBrick);
-	    obj.sprite_index = sBrick;
+	    // debug: RANDOMIZER mod (global.modRandomizer) - this is the
+	    // single dispatcher used to build walls out of every room
+	    // template's own character grid, which is how virtually every
+	    // basic wall tile in a level gets placed. Forcing sprite_index
+	    // back to this area's own default right after create would stomp
+	    // the reskin oBrick/Create_0.gml just applied, before it's ever
+	    // seen - this was the actual reason most tiles still looked like
+	    // the native area even with Randomizer on
+	    if (not global.modRandomizer) obj.sprite_index = sBrick;
 	}
 	else if (argument0 == "2")
 	{
 	    obj = instance_create(argument1, argument2, oLush);
-	    obj.sprite_index = sLush;
+	    // debug: RANDOMIZER mod - see the "1"/oBrick case just above
+	    if (not global.modRandomizer) obj.sprite_index = sLush;
 	}
 	else if (argument0 == "w")
 	{
@@ -51,7 +60,8 @@ function scrCreateTileObj(argument0, argument1, argument2) {
 	else if (argument0 == "3")
 	{
 	    obj = instance_create(argument1, argument2, oDark);
-	    obj.sprite_index = sDark;
+	    // debug: RANDOMIZER mod - see the "1"/oBrick case above
+	    if (not global.modRandomizer) obj.sprite_index = sDark;
 	}
 	else if (argument0 == "i")
 	{
@@ -65,7 +75,8 @@ function scrCreateTileObj(argument0, argument1, argument2) {
 	else if (argument0 == "4")
 	{
 	    obj = instance_create(argument1, argument2, oTemple);
-	    obj.sprite_index = sTemple;
+	    // debug: RANDOMIZER mod - see the "1"/oBrick case above
+	    if (not global.modRandomizer) obj.sprite_index = sTemple;
 	}
 	else if (argument0 == "l")
 	{

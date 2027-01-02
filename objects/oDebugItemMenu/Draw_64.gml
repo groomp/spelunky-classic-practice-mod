@@ -10,8 +10,10 @@ draw_set_halign(fa_left);
 
 // ITEMS/WARP - hidden entirely while either SETTINGS panel is open (replaces
 // them instead of overlaying on top, per request), not just not-clickable
-// (see Step_0.gml)
-if (not gameSettingsOpen and not modSettingsOpen)
+// (see Step_0.gml). Also hidden by the HIDE UI mod (global.hideUI) - per
+// request, HIDE UI only hides these two corner buttons, nothing else in
+// this event
+if (not gameSettingsOpen and not modSettingsOpen and not global.hideUI)
 {
     draw_set_color(hoverHeader ? c_dkgray : c_black);
     draw_set_alpha(0.7);
@@ -132,37 +134,56 @@ if (gameSettingsOpen or modSettingsOpen)
     var _gh = display_get_gui_height();
     var settingsHalfW = settingsItemW / 2;
     var fixedRowCount = gameSettingsOpen ? gameSettingsFixedRowCount : modSettingsFixedRowCount;
+    // debug: MOD SETTINGS' fixed rows are shorter than GAME SETTINGS' - see
+    // modItemH's own comment in Create_0.gml for why
+    var rowH = gameSettingsOpen ? itemH : modItemH;
 
     // debug: KEYBOARD/GAMEPAD rebind lists only exist under GAME SETTINGS -
     // MOD SETTINGS has no list section below its fixed rows
     var activeList = (gameSettingsOpen and keyboardOpen) ? keyCatalog : ((gameSettingsOpen and gamepadOpen) ? joyCatalog : -1);
-    var listRowsFit = max(1, floor((_gh - (headerH*3 + fixedRowCount*itemH + itemH + 8)) / itemH));
+    var listRowsFit = max(1, floor((_gh - (headerH*3 + fixedRowCount*rowH + itemH + 8)) / itemH));
     var listShown = (activeList == -1) ? 0 : min(array_length(activeList), min(settingsVisibleRows, listRowsFit));
 
-    var settingsPanelH = headerH + fixedRowCount*itemH + itemH + (gameSettingsOpen ? (headerH + listShown*itemH) : 0) + itemH;
+    // debug: MOD SETTINGS' fixed-row list, clamped to whatever fits on
+    // screen and scrolled with the mouse wheel past that (see the matching
+    // comment in Step_0.gml) - GAME SETTINGS' own fixed rows already fit,
+    // so fixedRowCount (used for settingsLabelY below) is untouched there
+    var modVisibleRowCount = fixedRowCount;
+    if (modSettingsOpen)
+    {
+        modVisibleRowCount = max(1, min(fixedRowCount, floor((_gh - headerH - itemH*2 - 4) / rowH)));
+    }
+    var modMaxScroll = max(0, fixedRowCount - modVisibleRowCount);
+    if (modSettingsScrollOffset > modMaxScroll) modSettingsScrollOffset = modMaxScroll;
+
+    var settingsPanelH = headerH + (modSettingsOpen ? modVisibleRowCount : fixedRowCount)*rowH + itemH + (gameSettingsOpen ? (headerH + listShown*itemH) : 0) + itemH;
     var settingsMenuX = (_gw - settingsItemW) / 2;
     var settingsMenuY = (_gh - settingsPanelH) / 2;
     // debug: "KEYBINDINGS" label sits in its own row directly above the
     // KEYBOARD/GAMEPAD buttons (requested) - not clickable itself. Only
     // meaningful under GAME SETTINGS.
-    var settingsLabelY = settingsMenuY + headerH + fixedRowCount*itemH;
+    var settingsLabelY = settingsMenuY + headerH + fixedRowCount*rowH;
     var settingsBtnY = settingsLabelY + itemH;
     var settingsListY = settingsBtnY + headerH;
 
+    // debug: fully opaque (not 0.85 - per request, nothing behind should
+    // show through) and spanning the full GUI width edge to edge (per
+    // request), not just the centered content column - the rows/text
+    // themselves stay at their existing settingsMenuX position, only this
+    // backing rectangle is full-width
     draw_set_color(c_black);
-    draw_set_alpha(0.85);
-    draw_rectangle(settingsMenuX, settingsMenuY, settingsMenuX + settingsItemW, settingsMenuY + settingsPanelH, false);
-    draw_set_alpha(1);
+    draw_rectangle(0, settingsMenuY, _gw, settingsMenuY + settingsPanelH, false);
 
     draw_set_color(c_yellow);
     draw_text(settingsMenuX + 4, settingsMenuY + 3, gameSettingsOpen ? "GAME SETTINGS (F1)" : "MOD SETTINGS (F2)");
 
-    for (var srow = 0; srow < fixedRowCount; srow += 1)
+    for (var _i = 0; _i < (modSettingsOpen ? modVisibleRowCount : fixedRowCount); _i += 1)
     {
-        var srowY = settingsMenuY + headerH + srow*itemH;
+        var srow = modSettingsOpen ? (_i + modSettingsScrollOffset) : _i;
+        var srowY = settingsMenuY + headerH + _i*rowH;
 
         draw_set_color((srow == settingsHoverRow) ? c_dkgray : c_black);
-        draw_rectangle(settingsMenuX, srowY, settingsMenuX + settingsItemW, srowY + itemH, false);
+        draw_rectangle(settingsMenuX, srowY, settingsMenuX + settingsItemW, srowY + rowH, false);
 
         if (gameSettingsOpen)
         {
@@ -190,6 +211,22 @@ if (gameSettingsOpen or modSettingsOpen)
             {
                 draw_set_color(c_white);
                 draw_text(settingsMenuX + 4, srowY + 3, "- SOUND VOL: " + string(global.soundVol) + " +");
+            }
+            else if (srow == gameRowHideUI)
+            {
+                // the hotkey lives on the same row, right side - left side
+                // click = toggle, right side (over the key label) = rebind
+                // it, same split as SAVE STATE/LOAD STATE under MOD SETTINGS
+                draw_set_color(global.hideUI ? c_yellow : c_white);
+                draw_text(settingsMenuX + 4, srowY + 3, "HIDE UI: " + (global.hideUI ? "ON" : "OFF"));
+                // hover highlight - a notch brighter than the row's own
+                // dkgray fill, so the box reads as its own separately
+                // clickable target instead of blending into the row
+                draw_set_color((srow == settingsHoverRow and settingsHoverKeyBox) ? c_gray : c_black);
+                draw_rectangle(settingsMenuX + settingsItemW - 48, srowY + 1, settingsMenuX + settingsItemW - 4, srowY + rowH - 2, false);
+                draw_set_color(rebindWaitingKey == -4 ? c_yellow : c_white);
+                draw_text(settingsMenuX + settingsItemW - 44, srowY + 3, rebindWaitingKey == -4 ? "..." : scrGetKey(global.keyHideUIVal));
+                draw_rectangle(settingsMenuX + settingsItemW - 48, srowY + 1, settingsMenuX + settingsItemW - 4, srowY + rowH - 2, true);
             }
         }
         else
@@ -226,16 +263,31 @@ if (gameSettingsOpen or modSettingsOpen)
                 // see the matching split in Step_0.gml
                 draw_set_color(instance_exists(oPlayer1) ? c_white : c_dkgray);
                 draw_text(settingsMenuX + 4, srowY + 3, "SAVE STATE");
+                // hover highlight - a notch brighter than the row's own
+                // dkgray fill, so the box reads as its own separately
+                // clickable target instead of blending into the row
+                draw_set_color((srow == settingsHoverRow and settingsHoverKeyBox) ? c_gray : c_black);
+                draw_rectangle(settingsMenuX + settingsItemW - 48, srowY + 1, settingsMenuX + settingsItemW - 4, srowY + rowH - 2, false);
                 draw_set_color(rebindWaitingKey == -2 ? c_yellow : c_white);
                 draw_text(settingsMenuX + settingsItemW - 44, srowY + 3, rebindWaitingKey == -2 ? "..." : scrGetKey(global.keySaveStateVal));
+                // debug: box around the key label - per request, makes it
+                // obvious this (and not the row's left side) is what's
+                // clickable to rebind
+                draw_rectangle(settingsMenuX + settingsItemW - 48, srowY + 1, settingsMenuX + settingsItemW - 4, srowY + rowH - 2, true);
             }
             else if (srow == modRowLoadState)
             {
                 var _canLoad = global.ssValid and instance_exists(oLevel) and oLevel.id == global.ssLevelId and global.currLevel == global.ssCurrLevel and instance_exists(oPlayer1);
                 draw_set_color(_canLoad ? c_yellow : c_dkgray);
                 draw_text(settingsMenuX + 4, srowY + 3, "LOAD STATE");
+                // hover highlight - a notch brighter than the row's own
+                // dkgray fill, so the box reads as its own separately
+                // clickable target instead of blending into the row
+                draw_set_color((srow == settingsHoverRow and settingsHoverKeyBox) ? c_gray : c_black);
+                draw_rectangle(settingsMenuX + settingsItemW - 48, srowY + 1, settingsMenuX + settingsItemW - 4, srowY + rowH - 2, false);
                 draw_set_color(rebindWaitingKey == -3 ? c_yellow : c_white);
                 draw_text(settingsMenuX + settingsItemW - 44, srowY + 3, rebindWaitingKey == -3 ? "..." : scrGetKey(global.keyLoadStateVal));
+                draw_rectangle(settingsMenuX + settingsItemW - 48, srowY + 1, settingsMenuX + settingsItemW - 4, srowY + rowH - 2, true);
             }
             else if (srow == modRowOlmecNoSpawn)
             {
@@ -246,6 +298,16 @@ if (gameSettingsOpen or modSettingsOpen)
             {
                 draw_set_color(global.showGameOver ? c_white : c_yellow);
                 draw_text(settingsMenuX + 4, srowY + 3, "SHOW GAME OVER: " + (global.showGameOver ? "ON" : "OFF"));
+            }
+            else if (srow == modRowInfiniteSupplies)
+            {
+                draw_set_color(global.infiniteSupplies ? c_yellow : c_white);
+                draw_text(settingsMenuX + 4, srowY + 3, "INFINITE RESOURCES: " + (global.infiniteSupplies ? "ON" : "OFF"));
+            }
+            else if (srow == modRowRandomizer)
+            {
+                draw_set_color(global.modRandomizer ? c_yellow : c_white);
+                draw_text(settingsMenuX + 4, srowY + 3, "RANDOMIZER: " + (global.modRandomizer ? "ON" : "OFF"));
             }
         }
     }

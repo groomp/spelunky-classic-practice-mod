@@ -36,6 +36,16 @@ function scrInit() {
 	global.screenScale = 3; // debug: default WINDOW SIZE for a fresh install (no settings.cfg yet)
 	global.musicVol = 15;
 	global.soundVol = 15;
+
+	// debug: SAVE STATE/LOAD STATE music restore - which track is actually
+	// playing right now and its own audio_play_sound instance id, kept up
+	// to date by playMusic.gml every time it actually starts a new track
+	// (not just a no-op re-call on an already-playing one). scrSaveState()
+	// reads these to capture the track + its current position;
+	// scrLoadState() reads global.ssMusicAsset/ssMusicPosition (captured
+	// FROM these at save time) to restore it. -1 means "nothing playing yet"
+	global.currentMusicAsset = -1;
+	global.currentMusicInstance = -1;
 	global.borderless = false;
 	global.infiniteMattock = false;
 	global.godMode = false;
@@ -44,6 +54,63 @@ function scrInit() {
 	global.hardMode = false;
 	global.olmecNoSpawn = false;
 	global.showGameOver = true;
+	global.infiniteSupplies = false;
+	global.hideUI = false;
+	// debug: RANDOMIZER mod (oDebugItemMenu's modRowRandomizer) - single
+	// switch for cosmetic tile reskin, enemy-type swap, equal-odds crates,
+	// and random shop pools (see each one's own comment at its actual
+	// hook: wall objects' own Create events, oEnemy/Step_0.gml,
+	// scrGenerateItem.gml, scrShopItemsGen.gml). Session-only, same as
+	// every other mod toggle above - not written in scrSaveSettingsCfg.gml
+	global.modRandomizer = false;
+
+	// debug: HARD MODE's 3-Olmec fight (oOlmec/Create_0.gml) - re-entrancy
+	// guard so the 2 cloned Olmecs don't each try to spawn 2 more of their
+	// own when their own Create event runs
+	global.spawningOlmecClones = false;
+
+	// debug: HARD MODE's yellow-ball boss-spawn pool (oYellowBall/Step_0.gml)
+	// can create a full oOlmec as a minion - Create_0.gml can't otherwise
+	// tell that apart from the room's own original boss placement, so it was
+	// running the full camera-lock/pre-awake-intro sequence AND cascading
+	// into spawning 2 MORE clones of itself for every single one. Same guard
+	// pattern as global.spawningOlmecClones above
+	global.spawningMinionOlmec = false;
+
+	// debug: HARD MODE's 3-Olmec fight - the one true (non-clone, non-
+	// Randomizer, non-minion) Olmec sets this to its own id, in its own
+	// Create_0.gml, so CLONEWAIT clones know when the real intro is done,
+	// and oOlmec/Step_0.gml's skip-flag bookkeeping knows which single
+	// instance should drive it. Was never declared here at all - fine as
+	// long as SOME Olmec takes that branch before any Olmec's Step reads
+	// it, but a Randomizer-mode Olmec (which always skips that branch -
+	// see Create_0.gml's modRandomizer check, which runs first) reading it
+	// as the very first Olmec created all session crashed with "not set
+	// before reading it". noone is a safe default: "id == noone" is simply
+	// never true for a real instance, so Step_0's gating block just never
+	// runs for a Randomizer-only Olmec, which is correct - it never needed
+	// that bookkeeping anyway
+	global.olmecMainOlmec = noone;
+
+	// debug: RANDOMIZER - per request, Olmec can't turn up via the general
+	// enemy-swap sweep's boss-slot branch (scrInitLevel.gml - a Yeti King/
+	// Alien Boss/Tomb Lord spot can become him, since those are the only
+	// non-his-own-level spots roomy enough) until the first 20 such random
+	// spawns have already happened this session. Counts every instance
+	// that sweep considers, not just ones that land on Olmec - explicitly
+	// NOT tied to the yellow-ball boss pool (a separate ask) or to the 20
+	// enemies scrInitLevel.gml adds to Olmec's own level (those never pick
+	// Olmec regardless)
+	global.randomizerSpawnCount = 0;
+
+	// debug: RANDOMIZER - per request, the 20 enemies scrInitLevel.gml adds
+	// to Olmec's level get deactivated (instance_deactivate_object) right
+	// at spawn so they can't act (including ranged attacks) while the
+	// player is helpless through the real intro/wake-up sequence - every
+	// id pushed here gets reactivated (instance_activate_object) by
+	// oOlmec/Step_0.gml the moment that instance's status actually reaches
+	// IDLE, then the array's cleared
+	global.randomizerFrozenEnemies = [];
 
 	// debug: SAVE STATE/LOAD STATE (oDebugItemMenu's Mod Settings) - session
 	// only, never written to settings.cfg. A position/stats practice
@@ -53,6 +120,38 @@ function scrInit() {
 	global.ssValid = false;
 	global.ssLevelId = noone;
 	global.ssCurrLevel = noone;
+	global.ssSeed = 0;
+	global.ssRoom = noone;
+	global.ssLevelEffectiveSeed = 0;
+	global.ssGlobals = {};
+	// debug: fingerprints a specific level GENERATION, not just a level
+	// NUMBER - scrInitLevel() increments this every time it runs (see its
+	// own comment). oLevel.id alone isn't reliable for this: re-warping
+	// into the same level number destroys the old oLevel and creates a
+	// fresh one, and GameMaker reuses freed instance ids, so in a short
+	// save/warp/load sequence the new oLevel can easily get the exact same
+	// id number as the old one - this counter can't collide like that
+	global.ssGenerationId = 0;
+	global.ssSavedGenerationId = noone;
+	// debug: LOAD STATE's cross-level warp (scrLoadStateCrossLevel()) -
+	// checked every single level load in oGame/Create_0.gml, so this needs
+	// a real default from boot, not just whenever a save/load first happens
+	global.ssPendingCrossLevelLoad = false;
+
+	// debug: tracks solid terrain (walls/blocks/ice, anything oSolid-based)
+	// destroyed by a bomb or mattock SINCE the last SAVE STATE, so LOAD STATE
+	// can recreate it - see scrTrackDestroyedTerrain() (where this gets
+	// appended to) and scrLoadState's own comment for why
+	global.ssDestroyedTerrain = [];
+
+	// debug: every enemy/item/treasure/pushable block snapshotted by the
+	// last SAVE STATE (scrSaveStateCaptureInstance()) - LOAD STATE destroys
+	// whatever's currently there and recreates exactly this, which is what
+	// makes it an actual rewind instead of just a position reset
+	global.ssInstances = [];
+	// debug: Olmec's own snapshot - restored in place, not destroyed and
+	// recreated, see scrSaveState's own comment for why
+	global.ssOlmec = [];
 
 	// debug: SAVE STATE's on-screen confirmation uses its own dedicated
 	// timer/text, not the shared global.message/messageTimer system every
@@ -82,6 +181,7 @@ function scrInit() {
 	global.keyPayVal = ord("P");
 	global.keySaveStateVal = vk_f8;
 	global.keyLoadStateVal = vk_f9;
+	global.keyHideUIVal = vk_f3;
 
 	// debug: these used to be legacy joystick_check_button() button indices
 	// (1-20) read against joyid, which oGamepad/Step_0.gml had hardcoded to
@@ -152,6 +252,12 @@ function scrInit() {
 	            if (not file_text_eof(file))
 	            {
 	                global.keyLoadStateVal = real(file_text_read_string(file));
+	                file_text_readln(file);
+
+	                if (not file_text_eof(file))
+	                {
+	                    global.keyHideUIVal = real(file_text_read_string(file));
+	                }
 	            }
 	        }
 	    }
@@ -166,7 +272,7 @@ function scrInit() {
 	if (global.soundVol > 17) global.soundVol = 17;
 	if (global.soundVol < 0) global.soundVol = 0;
 
-	global.gameSpeedMult = clamp(global.gameSpeedMult, 0.5, 3);
+	global.gameSpeedMult = clamp(global.gameSpeedMult, 0.1, 5);
 	scrApplyGameSpeed();
 
 	// debug: global.fullscreen was only ever read/written as a checkbox flag

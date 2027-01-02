@@ -42,7 +42,12 @@ if (status == IDLE)
         if (rand(1,6) == 1)
         {
             magma = instance_create(x+8, y+8, oMagma);
-            magma.hp = hp;
+            // debug: oMagma's parent oDetritus can self-destroy in its own
+            // Create event if there are already too many debris instances
+            // (see objects/oExplosion/Collision_oEnemy.gml's own identical
+            // fix) - guard against that here too, or magma is a stale
+            // reference by this line, crashing "unable to find any instance"
+            if (instance_exists(magma)) magma.hp = hp;
             instance_destroy();
         }
     }

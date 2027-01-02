@@ -45,15 +45,26 @@ function scrDebugWarpToLevel(n) {
     }
     else if (n == -3)
     {
+        // debug: RANDOMIZER - this used to be gated on "not global.
+        // modRandomizer", back when a Randomizer-mode Olmec skipped his
+        // camera-lock/intro unconditionally (leaving global.olmecMainOlmec
+        // never set, so olmecFixHidden below had nothing to ever clear it -
+        // a permanent black screen). oOlmec/Create_0.gml now only skips
+        // that sequence for an Olmec swapped into an ORDINARY level by the
+        // Randomizer's enemy-pool swap - his own real fight (global.
+        // levelType==4) always runs the normal camera-lock/intro/worship-
+        // conversion sequence and always designates a global.olmecMainOlmec,
+        // Randomizer on or off, so this natural-skip setup is unconditional
+        // again
         global.skipOlmecIntroNatural = true;
         // debug: set this here, before room_goto, not just in oOlmec's own
-        // first Step - GameMaker draws the freshly-loaded room at least once
-        // before any instance's Step event ever runs, showing the raw,
+        // first Step - GameMaker draws the freshly-loaded room at least
+        // once before any instance's Step event ever runs, showing the raw,
         // un-panned intro camera (statue + cavemen, no skip applied yet).
         // oOlmec/Step_0.gml's hook sets this too, but by then that first
         // frame has already rendered uncovered - confirmed via a
-        // frame-by-frame video diff: the pre-skip camera tableau was visible
-        // for exactly one frame on a death retry, even though every
+        // frame-by-frame video diff: the pre-skip camera tableau was
+        // visible for exactly one frame on a death retry, even though every
         // Step-event-based log showed hidden=true throughout. oScreen
         // (persistent) carries this flag straight through the room
         // transition, so setting it before room_goto covers that frame too

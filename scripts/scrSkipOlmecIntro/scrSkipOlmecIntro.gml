@@ -32,6 +32,14 @@ function scrSkipOlmecIntro() {
 
 	with (oOlmec)
 	{
+	    // debug: HARD MODE's 3-Olmec fight - capture this BEFORE anything
+	    // below overwrites status/visible. A CLONEWAIT clone (see oOlmec
+	    // Create_0.gml) is the only oOlmec ever invisible, parked off at
+	    // (-1000,-1000) - this with-block runs for EVERY oOlmec instance,
+	    // so each one (not just whichever instance happened to call this
+	    // script) needs to restore its own real position when forced out
+	    // of CLONEWAIT below
+	    var _wasCloneWaiting = not visible;
 	    alarm[1] = -1;
 	    alarm[2] = -1;
 	    alarm[3] = -1;
@@ -78,6 +86,20 @@ function scrSkipOlmecIntro() {
 	        if (isCollisionLeft(1)) x += 1;
 	        if (isCollisionRight(1)) x -= 1;
 	        _unwedgeGuard += 1;
+	    }
+
+	    // debug: HARD MODE's 3-Olmec fight - override the generic shift
+	    // above for a clone that was still waiting (_wasCloneWaiting,
+	    // captured at the top) - it was never really at _x0/_oldFeetY in
+	    // the first place (that's the main Olmec's own pre-shift spot),
+	    // it was at (-1000,-1000). Restore its actual intended position
+	    // and reveal it, since nothing else will now that status is no
+	    // longer CLONEWAIT
+	    if (_wasCloneWaiting)
+	    {
+	        x = cloneTargetX;
+	        y = cloneTargetY;
+	        visible = true;
 	    }
 	}
 	oPlayer1.active = true;

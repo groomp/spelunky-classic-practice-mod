@@ -13,13 +13,20 @@ else if (collision_point(x, y+9, oSolid, 0, 0))
 if (hit and not isRoom("rTitle") and not isRoom("rHighscores"))
 {
     with obj
-    {  
+    {
         tile = tile_layer_find(3, x, y-16);
         if (tile) tile_delete(tile);
         tile = tile_layer_find(3, x, y+16);
         if (tile) tile_delete(tile);
-        
-        if (not invincible) instance_destroy();
+
+        if (not invincible)
+        {
+            // debug: SAVE STATE/LOAD STATE - same tracking as a bomb blast
+            // (oExplosion/Collision_oSolid.gml) so a mattock-dug wall also
+            // gets put back by LOAD STATE, not just bomb-blown ones
+            scrTrackDestroyedTerrain();
+            instance_destroy();
+        }
     }
 
     with oTreasure

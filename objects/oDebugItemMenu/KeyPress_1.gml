@@ -1,10 +1,13 @@
 // debug: captures the next key press for the SETTINGS panel's rebind rows.
 // Any Key is the only event that reliably reports which key was just
 // pressed - Step can't tell except by scanning every vk code every frame.
-// rebindWaitingKey >= 0 is an index into keyCatalog (GAME SETTINGS). -2/-3
-// are special-cased sentinels for the MOD SETTINGS save/load state hotkeys
-// (keySaveStateVal/keyLoadStateVal) - those aren't in keyCatalog since they
-// persist through scrSaveSettingsCfg(), not scrSaveKeysCfg()
+// rebindWaitingKey >= 0 is an index into keyCatalog (GAME SETTINGS). -2/-3/-4
+// are special-cased sentinels for the save/load state (MOD SETTINGS) and
+// hide UI (GAME SETTINGS) hotkeys (keySaveStateVal/keyLoadStateVal/
+// keyHideUIVal) - those aren't in keyCatalog since they persist through
+// scrSaveSettingsCfg(), not scrSaveKeysCfg(). Sentinel handling here
+// doesn't care which panel set rebindWaitingKey, just that one of the two
+// is still open (see the guard just below)
 //
 // debug: this instance stays active during normal unpaused gameplay too
 // (see oScreen/Step_1.gml's own comment), so if rebindWaitingKey were ever
@@ -31,12 +34,13 @@ else if (rebindWaitingKey > -1)
         scrSaveKeysCfg();
     }
 }
-else if (rebindWaitingKey == -2 or rebindWaitingKey == -3)
+else if (rebindWaitingKey == -2 or rebindWaitingKey == -3 or rebindWaitingKey == -4)
 {
     if (keyboard_key != vk_escape)
     {
         if (rebindWaitingKey == -2) global.keySaveStateVal = keyboard_key;
-        else global.keyLoadStateVal = keyboard_key;
+        else if (rebindWaitingKey == -3) global.keyLoadStateVal = keyboard_key;
+        else global.keyHideUIVal = keyboard_key;
         scrSaveSettingsCfg();
     }
     rebindWaitingKey = -1;

@@ -19,6 +19,13 @@ function scrSkipOlmecIntroNatural() {
 
     with (oOlmec)
     {
+        // debug: HARD MODE's 3-Olmec fight - capture this BEFORE anything
+        // below changes status. A CLONEWAIT clone (see oOlmec Create_0.gml)
+        // is the only oOlmec ever invisible, parked off at (-1000,-1000) -
+        // this with-block runs for EVERY oOlmec instance, so each one needs
+        // its own check, not just whichever instance happened to call this
+        var _wasCloneWaiting = not visible;
+
         // debug: global.olmecFixHidden is already true by the time this runs
         // (the oOlmec/Step_0.gml hook sets it, then waits a few guaranteed-
         // normal-speed frames before calling this, so the cover has real
@@ -68,8 +75,9 @@ function scrSkipOlmecIntroNatural() {
         // handing off to START2) - jump straight to where that pan was
         // always going instead of leaving XView wherever the room loaded
         // it. Object/HBorder/VBorder are left as Create_0 set them
-        // (Object=oOlmec, zero border) - that's the real intro camera,
-        // locked tight on Olmec, and switching it to follow oPlayer1 here
+        // (Object=this specific instance's id, zero border) - that's the
+        // real intro camera, locked tight on Olmec, and switching it to
+        // follow oPlayer1 here
         // instead just points the camera at the player's side of the room
         // while Olmec correctly bounces somewhere else off-screen
         __view_set( e__VW.XView, 0, 176 );
@@ -98,5 +106,19 @@ function scrSkipOlmecIntroNatural() {
         // olmecFixHidden (also set above) covers it with a plain black
         // screen (oScreen/Draw_64.gml) and is playSound()'s sole mute gate,
         // both cleared by that same Alarm_5
+
+        // debug: HARD MODE's 3-Olmec fight - this script never touches x/y
+        // (see its own top comment) since real Olmec's room-placed start is
+        // already flush on the floor, but a CLONEWAIT clone (_wasCloneWaiting,
+        // captured at the top) is a very different story - it's still sitting
+        // at (-1000,-1000) and nothing above ever moves it off of that.
+        // Restore its real target position and reveal it now that status is
+        // no longer CLONEWAIT
+        if (_wasCloneWaiting)
+        {
+            x = cloneTargetX;
+            y = cloneTargetY;
+            visible = true;
+        }
     }
 }
